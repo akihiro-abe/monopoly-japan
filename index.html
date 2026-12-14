@@ -846,7 +846,7 @@ function modalHTML(){
   const others=S.players.filter(q=>!q.out&&q.id!==me.id),pt=S.players[T.b];
   const rows=(pid,side)=>myProps(pid).filter(tradable).map(i=>{const s=SQ[i],on=(side==='a'?T.ap:T.bp).includes(i);
    return`<button class="trow${on?' on':''}" onclick="A.tToggle('${side}',${i})"><span class="sw" style="background:${s.group?GROUPS[s.group].color:'#555'}"></span><span class="tx"><b>${s.name}</b><small>${fmt(s.price)}${S.own[i].m?'・抵当中':''}</small></span><span class="box">${on?'✓':''}</span></button>`}).join('')||'<div class="empty">出せる土地がありません（建物のある色は出せません）</div>';
-  const cash=(side,v,max)=>`<div class="cst"><span>お金</span><button onclick="A.tCash('${side}',-50)">−50</button><button onclick="A.tCash('${side}',-10)">−10</button><b>${fmt(v)}</b><button onclick="A.tCash('${side}',10)">+10</button><button onclick="A.tCash('${side}',50)">+50</button></div><p class="note">最大 ${fmt(Math.max(0,max))}</p>`;
+  const cash=(side,v,max)=>`<div class="cst"><span>${side==='a'?'出すお金':'もらうお金'}</span><button onclick="A.tCash('${side}',-50)">−50</button><button onclick="A.tCash('${side}',-10)">−10</button><b>${fmt(v)}</b><button onclick="A.tCash('${side}',10)">+10</button><button onclick="A.tCash('${side}',50)">+50</button></div><p class="note">最大 ${fmt(Math.max(0,max))}</p>`;
   const card=(side,has,on)=>has?`<button class="trow${on?' on':''}" onclick="A.tCard('${side}')"><span class="tx"><b>牢屋から出られるカード</b></span><span class="box">${on?'✓':''}</span></button>`:'';
   const t={a:me.id,b:T.b,ap:T.ap,bp:T.bp,ac:T.ac,bc:T.bc,acard:T.acard,bcard:T.bcard};
   return head('交換')+`<div class="mb">
@@ -927,7 +927,7 @@ window.A={
  tCard:side=>{const T=ui.trade,k=side==='a'?'acard':'bcard';T[k]=T[k]?0:1;T.res='';render()},
  tSubmit:()=>{if(!canH())return;const T=ui.trade,t={a:S.turn,b:T.b,ap:[...T.ap],bp:[...T.bp],ac:T.ac,bc:T.bc,acard:T.acard,bcard:T.bcard};if(!validTrade(t))return;
   const B_=S.players[t.b];
-  if(B_.cpu){act(()=>{if(cpuAccepts(B_.id,t)){execTrade(t);ui.trade={...T,ap:[],bp:[],ac:0,bc:0,acard:0,bcard:0,res:`${B_.name} が受けました。交換成立！`}}else{log(`${B_.name} は ${S.players[t.a].name} の交換の申し込みを断った`);const ex=Math.ceil((25-evalTrade(B_.id,t))/10)*10;T.res=`${B_.name} は断りました。`+(ex>0&&t.ac+ex<=S.players[t.a].cash?`お金をあと${fmt(ex)}ほど足せば受けてくれそうです。`:'条件を見直してみてください。')}})}
+  if(B_.cpu){act(()=>{if(cpuAccepts(B_.id,t)){execTrade(t);ui.trade={...T,ap:[],bp:[],ac:0,bc:0,acard:0,bcard:0,res:`${B_.name} が受けました。交換成立！`}}else{log(`${B_.name} は ${S.players[t.a].name} の交換の申し込みを断った`);const ex=Math.ceil((25-evalTrade(B_.id,t))/10)*10;T.res=`${B_.name} は断りました。`+(ex<=0?'条件を見直してみてください。':t.bc>0?(ex<=t.bc?`「もらうお金」を${fmt(ex)}ほど減らせば受けてくれそうです。`:`「もらうお金」を0にして、さらに「出すお金」を${fmt(ex-t.bc)}ほど増やせば受けてくれそうです。`):(t.ac+ex<=Math.max(0,S.players[t.a].cash)?`「出すお金」をあと${fmt(ex)}ほど増やせば受けてくれそうです。`:`お金だけでは足りません。出す土地を変えてみてください。`))}})}
   else{ui.trade=null;ui.modal=null;act(()=>{S.offer=t;S.prevPhase=S.phase;S.phase='offer';log(`${S.players[t.a].name} が ${B_.name} に交換を申し込んだ`)})}},
  offerYes:()=>{if(canH()&&S.phase==='offer'){ui.modal=null;act(()=>{const o=S.offer;if(validTrade(o))execTrade(o);else log('条件が変わったため交換できなかった');S.offer=null;S.phase=S.prevPhase||'end'})}},
  offerNo:()=>{if(canH()&&S.phase==='offer'){ui.modal=null;act(()=>{log(`${S.players[S.offer.b].name} は交換を断った`);S.offer=null;S.phase=S.prevPhase||'end'})}},
@@ -973,7 +973,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v6';
+const BUILD='v7';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

@@ -1,5 +1,5 @@
 // 更新したら VERSION の数字を上げてください
-const VERSION = 'nippon-fudosan-v3';
+const VERSION = 'nippon-fudosan-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -13,8 +13,11 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   e.respondWith(caches.open(VERSION).then(async cache => {
-    const key = req.mode === 'navigate' ? './index.html' : req;
-    const hit = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
+    // ゲーム本体（フォルダのトップ or index.html）を開く時だけ index.html の保存分を使う
+    const url = new URL(req.url);
+    const isApp = req.mode === 'navigate' && url.origin === location.origin && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'));
+    const key = isApp ? './index.html' : req;
+    const hit = await cache.match(key, { ignoreSearch: isApp });
     const net = fetch(req).then(res => {
       if (res && (res.ok || res.type === 'opaque')) cache.put(key, res.clone());
       return res;

@@ -145,6 +145,16 @@ html{background:var(--bg)}
 .prow button{width:80px}
 .prow button.cpu{background:#455a64;color:#fff}
 .setup .go{width:100%;margin-top:10px;font-size:18px}
+.tsec{background:light-dark(#f3efe2,#202c27);border-radius:12px;padding:10px;margin:10px 0}
+.tsec h4{margin:0 0 6px;font-size:15px}
+.trow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-bottom:6px;padding:6px 10px;min-height:44px;font-weight:500}
+.trow .sw{width:12px;height:28px;border-radius:3px;flex:none}
+.trow .tx{flex:1}.trow .tx b{display:block}.trow .tx small{color:var(--sub);font-size:12px}
+.trow .box{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid rgba(128,128,128,.6);display:grid;place-items:center;font-weight:900}
+.trow.on{background:light-dark(#fff4cc,#3a3215)}.trow.on .box{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.cst{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.cst span{font-weight:700;margin-right:4px}.cst b{min-width:70px;text-align:center;font-size:17px}
+.cst button{min-height:40px;padding:4px 10px}
+.tres{background:var(--acc);color:var(--accInk);border-radius:10px;padding:8px 12px;font-weight:700}
 .rtog{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;font-weight:500}
 .rtog .box{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid rgba(128,128,128,.6);display:grid;place-items:center;font-weight:900}
 .rtog.on{background:light-dark(#fff4cc,#3a3215)}.rtog.on .box{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
@@ -428,7 +438,71 @@ function finishMove(dbl){const p=cur();S.again=dbl&&!p.jail;S.phase=S.pending!=n
 
 function buy(){const p=cur(),i=S.pending;if(S.phase!=='buy'||i==null)return;const s=SQ[i];if(p.cash<s.price)return;p.cash-=s.price;ui.tx.push({f:p.id,t:null,a:s.price,w:`${s.name}を購入`});S.own[i]={o:p.id,h:0,m:false};ui.fx.push('buy');log(`${p.name} は${s.name}を ${fmt(s.price)} で購入`);S.pending=null;S.phase='end'}
 function pass(){if(S.phase!=='buy')return;const i=S.pending;log(`${cur().name} は${SQ[i].name}の購入を見送った`);S.pending=null;S.phase='end';if(R().auction)startAuction(i)}
-const actor=()=>S.phase==='auction'&&S.auc?S.players[S.auc.order[S.auc.k]]:cur();
+const actor=()=>S.phase==='auction'&&S.auc?S.players[S.auc.order[S.auc.k]]:S.phase==='offer'&&S.offer?S.players[S.offer.b]:cur();
+/* ---- 交換 ---- */
+const tradable=i=>{const o=S.own[i];if(!o)return false;const s=SQ[i];return s.type!=='prop'||groupOf(s.group).every(j=>!S.own[j]||S.own[j].h===0)};
+const gBonus=g=>groupOf(g).reduce((a,j)=>a+SQ[j].price,0);
+function mono(pid,own){let v=0;Object.keys(GROUPS).forEach(g=>{if(groupOf(g).every(j=>own[j]&&own[j].o===pid))v+=gBonus(g)});
+ const rc=SQ.filter((x,j)=>x.type==='rail'&&own[j]&&own[j].o===pid).length;return v+[0,0,50,150,300][rc]}
+function pv(pid,own){return Object.keys(own).reduce((a,j)=>own[j].o===pid?a+(own[j].m?SQ[j].price/2:SQ[j].price):a,0)}
+function evalTrade(pid,t){
+ const af={};Object.keys(S.own).forEach(j=>af[j]={...S.own[j]});
+ t.ap.forEach(j=>af[j].o=t.b);t.bp.forEach(j=>af[j].o=t.a);
+ const oth=pid===t.a?t.b:t.a,isA=pid===t.a;
+ const recv=isA?t.bp:t.ap;const interest=recv.reduce((a,j)=>a+(S.own[j].m?Math.ceil(SQ[j].price*0.05):0),0);
+ return pv(pid,af)-pv(pid,S.own)+mono(pid,af)-mono(pid,S.own)-0.7*(mono(oth,af)-mono(oth,S.own))
+  +(isA?t.bc-t.ac:t.ac-t.bc)+50*(isA?t.bcard-t.acard:t.acard-t.bcard)-interest;
+}
+function validTrade(t){
+ const A=S.players[t.a],B=S.players[t.b];if(!A||!B||A.out||B.out||A.id===B.id)return false;
+ if(!t.ap.length&&!t.bp.length&&!t.ac&&!t.bc&&!t.acard&&!t.bcard)return false;
+ if(t.ap.some(j=>!S.own[j]||S.own[j].o!==t.a||!tradable(j))||t.bp.some(j=>!S.own[j]||S.own[j].o!==t.b||!tradable(j)))return false;
+ return t.ac<=Math.max(0,A.cash)&&t.bc<=Math.max(0,B.cash)&&t.acard<=A.cards&&t.bcard<=B.cards;
+}
+function cpuAccepts(c,t){const p=S.players[c];const after=p.cash+(c===t.a?t.bc-t.ac:t.ac-t.bc);return evalTrade(c,t)>=25&&after>=0}
+function tradeSide(ps,cash,cards){const a=ps.map(j=>SQ[j].name);if(cash)a.push(fmt(cash));if(cards)a.push('脱出カード');return a.join('・')||'なし'}
+function tradeText(t){return`${S.players[t.a].name}（${tradeSide(t.ap,t.ac,t.acard)}）⇄ ${S.players[t.b].name}（${tradeSide(t.bp,t.bc,t.bcard)}）`}
+function execTrade(t){
+ const A=S.players[t.a],B=S.players[t.b];
+ t.ap.forEach(j=>S.own[j].o=t.b);t.bp.forEach(j=>S.own[j].o=t.a);
+ if(t.ac)pay(A,t.ac,t.b,'交換');if(t.bc)pay(B,t.bc,t.a,'交換');
+ A.cards+=t.bcard-t.acard;B.cards+=t.acard-t.bcard;
+ t.ap.forEach(j=>{if(S.own[j].m)pay(B,Math.ceil(SQ[j].price*0.05),null,`${SQ[j].name}の抵当の利息`)});
+ t.bp.forEach(j=>{if(S.own[j].m)pay(A,Math.ceil(SQ[j].price*0.05),null,`${SQ[j].name}の抵当の利息`)});
+ ui.fx.push('buy');log(`交換成立：${tradeText(t)}`);
+}
+function cpuTrade(c){
+ const P=S.players[c];S.cool=S.cool||{};
+ const blank=(b)=>({a:c,b,ap:[],bp:[],ac:0,bc:0,acard:0,bcard:0});
+ for(const g of Object.keys(GROUPS)){
+  const G=groupOf(g);const mine=G.filter(j=>S.own[j]&&S.own[j].o===c);if(!mine.length||mine.length===G.length)continue;
+  const miss=G.filter(j=>!(S.own[j]&&S.own[j].o===c));
+  if(miss.some(j=>!S.own[j]))continue;
+  const X=S.own[miss[0]].o;if(miss.some(j=>S.own[j].o!==X)||S.players[X].out||!miss.every(tradable))continue;
+  const key=`${c}-${X}-${g}`;if(S.cool[key]!=null&&S.round-S.cool[key]<3)continue;
+  const xh=!S.players[X].cpu;
+  let best=null;
+  // 1) 相手の色をそろえてあげる交換
+  for(const h of Object.keys(GROUPS)){if(h===g)continue;const H=groupOf(h);
+   const xm=H.filter(j=>!(S.own[j]&&S.own[j].o===X));if(!xm.length||xm.length===H.length||!xm.every(j=>S.own[j]&&S.own[j].o===c&&tradable(j)))continue;
+   if(H.filter(j=>S.own[j]&&S.own[j].o===X).length===0)continue;
+   const t=blank(X);t.bp=miss.slice();t.ap=xm.slice();
+   const ex=evalTrade(X,t),ec=evalTrade(c,t);
+   if(ex<25){const add=Math.ceil((25-ex)/10)*10;if(ec-add>=25&&add<=P.cash-150)t.ac=add;else continue}
+   if(evalTrade(c,t)>=25){best=t;break}
+  }
+  // 2) 現金で買い取る
+  if(!best){const t=blank(X);t.bp=miss.slice();const ex=evalTrade(X,t),ec=evalTrade(c,t);
+   let y=Math.ceil(Math.max(0,25-ex)/10)*10;if(xh)y=Math.ceil(y*1.05/10)*10;
+   if(y>0&&ec-y>=25&&y<=P.cash-150){t.ac=y;best=t}}
+  if(!best)continue;
+  S.cool[key]=S.round;best.key=key;
+  if(xh){S.offer=best;S.prevPhase=S.phase;S.phase='offer';log(`${P.name} が ${S.players[X].name} に交換を申し込んだ`);return true}
+  if(cpuAccepts(X,best)){execTrade(best);return true}
+  log(`${P.name} の交換の申し込みを ${S.players[X].name} は断った`);return true;
+ }
+ return false;
+}
 function startAuction(i){
  const n=S.players.length,ids=[];
  for(let k=1;k<=n;k++){const q=S.players[(S.turn+k)%n];if(!q.out&&q.cash>=10&&!(R().firstLap&&q.lapped===false))ids.push(q.id)}
@@ -470,7 +544,7 @@ function endTurn(){
  nextTurn();
 }
 function nextTurn(){
- S.again=false;S.dbl=0;S.pending=null;S.card=null;
+ S.again=false;S.dbl=0;S.pending=null;S.card=null;S.tradeTried=false;
  const n=S.players.length;let t=S.turn;
  do{t=(t+1)%n}while(S.players[t].out);
  if(t<=S.turn){S.round++;if(S.limit&&S.round>S.limit){S.turn=t;return finishByAssets()}}
@@ -526,6 +600,7 @@ function settleOthers(){
 /* ---- CPU ---- */
 function cpuAct(){
  if(S.phase==='auction'){const q=actor();if(q.cpu)cpuBid(q);return}
+ if(S.phase==='offer'){const q=actor();if(q.cpu){const o=S.offer;if(validTrade(o)&&cpuAccepts(q.id,o))execTrade(o);else log(`${q.name} は交換を断った`);S.offer=null;S.phase=S.prevPhase||'end'}return}
  const p=cur();if(!p.cpu||S.phase==='over')return;
  if(p.cash<0){autoLiquidate(p);if(p.cash<0)bankrupt(p);else log(`${p.name} は資産を処分して支払った`);return}
  if(S.phase==='roll'){
@@ -540,6 +615,7 @@ function cpuAct(){
  }
  if(S.phase==='end'){
   const b=myProps(p.id).filter(i=>canBuild(p.id,i)&&p.cash-GROUPS[SQ[i].group].house>=250).sort((a,c)=>S.own[a].h-S.own[c].h||SQ[c].price-SQ[a].price);
+  if(!S.tradeTried){S.tradeTried=true;if(cpuTrade(p.id))return}
   if(b.length)return doBuild(b[0]);
   const u=myProps(p.id).filter(i=>S.own[i].m&&p.cash-unmortCost(i)>=500);
   if(u.length)return doUnmort(u[0]);
@@ -663,6 +739,9 @@ function landCenter(){
 function ctrlHTML(){
  const p=cur();
  if(S.phase==='over')return`<div class="q">${esc(S.players[S.winner].name)} が日本一の不動産王になりました！${S.byAssets?`<small>総資産：${S.players.filter(q=>!q.out).map(q=>`${esc(q.name)} ${fmt(worth(q))}`).join('、')}</small>`:''}</div><button class="pri" onclick="A.newSetup()">新しいゲーム</button>`;
+ if(S.phase==='offer'){const o=S.offer,q=actor();
+  return`<div class="q">${mk(o.a)} ${esc(S.players[o.a].name)} から ${mk(o.b)} ${esc(q.name)} へ交換の申し込み<small>${esc(tradeText(o))}</small></div>`+(q.cpu?'':`<button class="pri" onclick="A.offerYes()">受ける</button><button onclick="A.offerNo()">断る</button><button onclick="A.modal({t:'offer'})">詳細</button>`);
+ }
  if(S.phase==='auction'){
   const a=S.auc,s=SQ[a.i],q=actor();
   const head=`<div class="q">オークション：${s.name}（定価 ${fmt(s.price)}）<small>最高額：${a.top!=null?`${fmt(a.bid)}（${mk(a.top)} ${esc(S.players[a.top].name)}）`:'まだ入札なし'}</small><small>${mk(q.id)} ${esc(q.name)} ${q.cpu?'が考え中…':`の番（所持金 ${fmt(q.cash)}）`}</small></div>`;
@@ -670,7 +749,7 @@ function ctrlHTML(){
   return head+`<button class="ab drop" onclick="A.drop()">降りる</button>`+[10,50,100].map(v=>`<button class="ab${v===10?' pri':''}" onclick="A.bid(${v})" ${a.bid+v>q.cash?'disabled':''}>${fmt(a.bid+v)}<span>で入札</span></button>`).join('');
  }
  if(p.cpu)return`<div class="q">${esc(p.name)} が考え中…</div><button onclick="A.speed()">${ui.fast?'ふつうの速さにする':'CPUを速くする'}</button>`;
- const mg=`<button onclick="A.modal({t:'manage'})">物件の管理</button>`;
+ const mg=`<button onclick="A.modal({t:'manage'})">物件の管理</button><button onclick="A.tOpen()">交換</button>`;
  if(p.cash<0)return`<div class="q">所持金が ${fmt(p.cash)} です<small>建物を売るか土地を抵当に入れて、0以上にしてください。</small></div>${mg}<button class="dan" onclick="A.modal({t:'bankrupt'})">破産する</button>`;
  if(S.phase==='roll'){
   let h=`<div class="q${p.jail?'':' qs'}">${p.jail?`牢屋の中（${p.jailTurns+1}ターン目）<small>ゾロ目が出れば出られます。3ターン目は50万払って出所。</small>`:'サイコロを振ってください'}</div><button class="pri rb" onclick="A.roll()">サイコロを振る</button>`;
@@ -724,6 +803,7 @@ function setupHTML(){
  <li>ゾロ目ならもう一度。3回連続だと牢屋行き。牢屋はゾロ目・50万・カードで出られます。</li>
  <li>お金が足りないときは建物を半額で売るか、土地を抵当に入れます（解除は価格の55%）。払えなければ破産です。</li>
  <li>「拡大する」で盤面が大きくなり、手番の人のコマを自動で追いかけます。指でスクロールして盤面全体も見られます。</li>
+ <li>自分の番に「交換」から、ほかのプレイヤーと土地・お金・脱出カードを交換できます（建物のある色は出せません）。CPUからも申し込みが来ます。</li>
  <li>効果音はメニューからオン・オフできます。</li>
  <li>周回制なら決めた周数で終了し、総資産の多い人が勝ち。</li>
  <li>マスをタップすると詳細を見られます。進行は自動で保存されます。</li></ul></details></div>`;
@@ -760,6 +840,29 @@ function modalHTML(){
  if(m.t==='player'){
   const p=S.players[m.pid];const list=myProps(p.id);
   return head(esc(p.name),p.color)+`<div class="mb"><p>所持金 <b>${fmt(p.cash)}</b>${p.jail?'・牢屋の中':''}${p.cards?`・脱出カード×${p.cards}`:''}</p>${list.map(i=>{const s=SQ[i],o=S.own[i];return`<div class="mrow"><span class="sw" style="background:${s.group?GROUPS[s.group].color:'#555'}"></span><div class="info"><b>${s.name}</b><small>${o.m?'抵当中':o.h===5?'ホテル':o.h?`家${o.h}軒`:''}</small></div></div>`}).join('')||'<div class="empty">物件なし</div>'}</div>`;
+ }
+ if(m.t==='trade'){
+  const T=ui.trade,me=cur();if(!T)return'';
+  const others=S.players.filter(q=>!q.out&&q.id!==me.id),pt=S.players[T.b];
+  const rows=(pid,side)=>myProps(pid).filter(tradable).map(i=>{const s=SQ[i],on=(side==='a'?T.ap:T.bp).includes(i);
+   return`<button class="trow${on?' on':''}" onclick="A.tToggle('${side}',${i})"><span class="sw" style="background:${s.group?GROUPS[s.group].color:'#555'}"></span><span class="tx"><b>${s.name}</b><small>${fmt(s.price)}${S.own[i].m?'・抵当中':''}</small></span><span class="box">${on?'✓':''}</span></button>`}).join('')||'<div class="empty">出せる土地がありません（建物のある色は出せません）</div>';
+  const cash=(side,v,max)=>`<div class="cst"><span>お金</span><button onclick="A.tCash('${side}',-50)">−50</button><button onclick="A.tCash('${side}',-10)">−10</button><b>${fmt(v)}</b><button onclick="A.tCash('${side}',10)">+10</button><button onclick="A.tCash('${side}',50)">+50</button></div><p class="note">最大 ${fmt(Math.max(0,max))}</p>`;
+  const card=(side,has,on)=>has?`<button class="trow${on?' on':''}" onclick="A.tCard('${side}')"><span class="tx"><b>牢屋から出られるカード</b></span><span class="box">${on?'✓':''}</span></button>`:'';
+  const t={a:me.id,b:T.b,ap:T.ap,bp:T.bp,ac:T.ac,bc:T.bc,acard:T.acard,bcard:T.bcard};
+  return head('交換')+`<div class="mb">
+   <div class="lbl">相手</div><div class="seg">${others.map(q=>`<button class="${q.id===T.b?'on':''}" onclick="A.tPartner(${q.id})">${mk(q.id)} ${esc(q.name)}</button>`).join('')}</div>
+   <div class="tsec"><h4>${mk(me.id)} ${esc(me.name)} が出すもの</h4>${rows(me.id,'a')}${card('a',me.cards>0,T.acard)}${cash('a',T.ac,me.cash)}</div>
+   <div class="tsec"><h4>${mk(pt.id)} ${esc(pt.name)} からもらうもの</h4>${rows(pt.id,'b')}${card('b',pt.cards>0,T.bcard)}${cash('b',T.bc,pt.cash)}</div>
+   ${T.res?`<p class="tres">${esc(T.res)}</p>`:''}
+   <button class="pri" style="width:100%;margin-top:6px" onclick="A.tSubmit()" ${validTrade(t)?'':'disabled'}>${pt.cpu?'この内容で申し込む':`${esc(pt.name)} に確認してもらう`}</button>
+   <p class="note">抵当中の土地を受け取ると、価格の5%（抵当額の10%）の利息を払います。</p></div>`;
+ }
+ if(m.t==='offer'){
+  const o=S.offer;if(!o||S.phase!=='offer')return'';const A_=S.players[o.a],B_=S.players[o.b];
+  return head('交換の申し込み')+`<div class="mb"><p><b>${mk(A_.id)} ${esc(A_.name)}</b> から <b>${mk(B_.id)} ${esc(B_.name)}</b> への申し込みです。</p>
+   <div class="tsec"><h4>${esc(B_.name)} が出すもの</h4><p>${esc(tradeSide(o.bp,o.bc,o.bcard))}</p></div>
+   <div class="tsec"><h4>${esc(B_.name)} がもらうもの</h4><p>${esc(tradeSide(o.ap,o.ac,o.acard))}</p></div>
+   ${B_.cpu?'':`<div style="display:flex;gap:8px"><button class="pri" style="flex:1" onclick="A.offerYes()">受ける</button><button style="flex:1" onclick="A.offerNo()">断る</button></div>`}</div>`;
  }
  if(m.t==='bankrupt'){
   return head('破産しますか？','#d9372b')+`<div class="mb"><p>残っている建物と土地を自動で処分します。それでも払えなければ破産して、ゲームから抜けます。</p><div style="display:flex;gap:8px"><button class="dan" style="flex:1" onclick="A.bankrupt()">処分して精算する</button><button style="flex:1" onclick="A.close()">やめる</button></div></div>`;
@@ -806,6 +909,8 @@ function render(){
  ui.rolled=false;ui.delta=null;
  const md=document.getElementById('modal');
  const os=md.querySelector?md.querySelector('.sheet'):null,ss=os?os.scrollTop:0;
+ if(S&&!ui.setup&&S.phase==='offer'&&!actor().cpu&&!ui.modal&&!ui.offerSeen){ui.modal={t:'offer'};ui.offerSeen=true}
+ if(!S||S.phase!=='offer')ui.offerSeen=false;
  const h=modalHTML(),key=h?JSON.stringify(ui.modal):'',same=key&&key===ui.lastModal;
  md.innerHTML=h?`<div class="ov${same?' still':''}" onclick="if(event.target===this)A.close()"><div class="sheet" role="dialog">${h}</div></div>`:'';
  if(same){const ns=md.querySelector('.sheet');if(ns)ns.scrollTop=ss}
@@ -815,6 +920,17 @@ function render(){
 const canH=()=>S&&!ui.setup&&!ui.anim&&S.phase!=='over'&&!actor().cpu;
 const human=f=>(...a)=>{if(canH())act(()=>f(...a))};
 window.A={
+ tOpen:()=>{if(!canH()||!['roll','end'].includes(S.phase))return;const me=cur();const o=S.players.find(q=>!q.out&&q.id!==me.id);if(!o)return;ui.trade={b:o.id,ap:[],bp:[],ac:0,bc:0,acard:0,bcard:0,res:''};ui.modal={t:'trade'};render()},
+ tPartner:id=>{ui.trade={b:id,ap:ui.trade.ap,bp:[],ac:ui.trade.ac,bc:0,acard:ui.trade.acard,bcard:0,res:''};render()},
+ tToggle:(side,i)=>{const T=ui.trade,k=side==='a'?'ap':'bp';T[k]=T[k].includes(i)?T[k].filter(x=>x!==i):[...T[k],i];T.res='';render()},
+ tCash:(side,d)=>{const T=ui.trade,k=side==='a'?'ac':'bc',max=Math.max(0,S.players[side==='a'?S.turn:T.b].cash);T[k]=Math.min(max,Math.max(0,T[k]+d));T.res='';render()},
+ tCard:side=>{const T=ui.trade,k=side==='a'?'acard':'bcard';T[k]=T[k]?0:1;T.res='';render()},
+ tSubmit:()=>{if(!canH())return;const T=ui.trade,t={a:S.turn,b:T.b,ap:[...T.ap],bp:[...T.bp],ac:T.ac,bc:T.bc,acard:T.acard,bcard:T.bcard};if(!validTrade(t))return;
+  const B_=S.players[t.b];
+  if(B_.cpu){act(()=>{if(cpuAccepts(B_.id,t)){execTrade(t);ui.trade={...T,ap:[],bp:[],ac:0,bc:0,acard:0,bcard:0,res:`${B_.name} が受けました。交換成立！`}}else{log(`${B_.name} は ${S.players[t.a].name} の交換の申し込みを断った`);const ex=Math.ceil((25-evalTrade(B_.id,t))/10)*10;T.res=`${B_.name} は断りました。`+(ex>0&&t.ac+ex<=S.players[t.a].cash?`お金をあと${fmt(ex)}ほど足せば受けてくれそうです。`:'条件を見直してみてください。')}})}
+  else{ui.trade=null;ui.modal=null;act(()=>{S.offer=t;S.prevPhase=S.phase;S.phase='offer';log(`${S.players[t.a].name} が ${B_.name} に交換を申し込んだ`)})}},
+ offerYes:()=>{if(canH()&&S.phase==='offer'){ui.modal=null;act(()=>{const o=S.offer;if(validTrade(o))execTrade(o);else log('条件が変わったため交換できなかった');S.offer=null;S.phase=S.prevPhase||'end'})}},
+ offerNo:()=>{if(canH()&&S.phase==='offer'){ui.modal=null;act(()=>{log(`${S.players[S.offer.b].name} は交換を断った`);S.offer=null;S.phase=S.prevPhase||'end'})}},
  bid:v=>{if(canH()&&S.phase==='auction')act(()=>aucBid(v))},
  drop:()=>{if(canH()&&S.phase==='auction')act(aucDrop)},
  roll:()=>{if(canH()&&S.phase==='roll'&&cur().cash>=0)rollFx(roll)},
@@ -845,7 +961,7 @@ window.A={
  start:()=>{newGame(ui.cfg.map((c,i)=>({name:(c.name||'').trim()||`プレイヤー${i+1}`,cpu:c.cpu})),ui.limit,ui.rules);ui.setup=false;save();render();try{scrollTo(0,0)}catch(e){}schedule()},
  resume:()=>{ui.setup=false;render();try{scrollTo(0,0)}catch(e){}schedule()}
 };
-window.__T={get S(){return S},set S(v){S=v},newGame,cpuAct,settleOthers,SQ};
+window.__T={get S(){return S},set S(v){S=v},newGame,cpuAct,settleOthers,SQ,cpuTrade};
 
 S=load();
 if(S&&S.phase!=='over'){ui.setup=true}
@@ -857,7 +973,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v5';
+const BUILD='v6';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

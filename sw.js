@@ -1,5 +1,5 @@
 // 更新したら VERSION の数字を上げてください
-const VERSION = 'nippon-fudosan-v5';
+const VERSION = 'nippon-fudosan-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

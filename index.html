@@ -312,7 +312,7 @@ const CHANCE=[
  {t:'宝くじが当たった！ 150万を受け取る',a:{money:150}},
  {t:'交通違反の罰金。20万を払う',a:{money:-20}},
  {t:'飲み会の幹事を任された。全員に50万ずつ払う',a:{each:-50}},
- {t:'物件の修繕費：家1軒につき25万、ホテル1軒につき100万',a:{repair:[25,100]}},
+ {t:'物件の修繕費。家1軒につき25万、ホテル1軒につき100万を払う',a:{repair:[25,100]}},
  {t:'投資がうまくいった。100万を受け取る',a:{money:100}},
  {t:'牢屋から出られるカード（使うまで持っておける）',a:{card:1}}
 ];
@@ -327,7 +327,7 @@ const CHEST=[
  {t:'習い事の月謝。50万を払う',a:{money:-50}},
  {t:'フリマで不用品が売れた。30万を受け取る',a:{money:30}},
  {t:'牢屋へ行く',a:{jail:1}},
- {t:'道路の補修費：家1軒につき40万、ホテル1軒につき115万',a:{repair:[40,115]}},
+ {t:'道路の補修費。家1軒につき40万、ホテル1軒につき115万を払う',a:{repair:[40,115]}},
  {t:'牢屋から出られるカード（使うまで持っておける）',a:{card:1}}
 ];
 const MARKS=['★','♥\uFE0E','▲','♣\uFE0E'];
@@ -415,7 +415,7 @@ function draw(p,key,sum){
  else if(a.jail)sendJail(p);
  else if(a.money!=null){if(a.money>0){p.cash+=a.money;ui.tx.push({f:null,t:p.id,a:a.money,w:cw})}else pay(p,-a.money,null,cw)}
  else if(a.each!=null){S.players.forEach(q=>{if(q.out||q.id===p.id)return;if(a.each<0)pay(p,-a.each,q.id,cw);else pay(q,a.each,p.id,cw)})}
- else if(a.repair){let h=0,ht=0;myProps(p.id).forEach(i=>{const n=S.own[i].h;if(n===5)ht++;else h+=n});const amt=h*a.repair[0]+ht*a.repair[1];log(`家${h}軒・ホテル${ht}軒で ${fmt(amt)}`);pay(p,amt,null,'修繕費')}
+ else if(a.repair){let h=0,ht=0;myProps(p.id).forEach(i=>{const n=S.own[i].h;if(n===5)ht++;else h+=n});const amt=h*a.repair[0]+ht*a.repair[1];if(amt>0){log(`家${h}軒・ホテル${ht}軒なので ${fmt(amt)} を払う`);pay(p,amt,null,'修繕費')}else log(`${p.name} は建物を持っていないので、払わずに済んだ`)}
  else if(a.card)p.cards++;
 }
 
@@ -973,7 +973,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v8';
+const BUILD='v9';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

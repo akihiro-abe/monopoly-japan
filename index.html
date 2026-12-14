@@ -992,7 +992,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v11';
+const BUILD='v12';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

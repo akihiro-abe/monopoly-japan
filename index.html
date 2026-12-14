@@ -455,7 +455,7 @@ function evalTrade(pid,t){
 }
 function validTrade(t){
  const A=S.players[t.a],B=S.players[t.b];if(!A||!B||A.out||B.out||A.id===B.id)return false;
- if(!t.ap.length&&!t.bp.length&&!t.ac&&!t.bc&&!t.acard&&!t.bcard)return false;
+ if(!(t.ap.length||t.ac||t.acard)||!(t.bp.length||t.bc||t.bcard))return false;
  if(t.ap.some(j=>!S.own[j]||S.own[j].o!==t.a||!tradable(j))||t.bp.some(j=>!S.own[j]||S.own[j].o!==t.b||!tradable(j)))return false;
  return t.ac<=Math.max(0,A.cash)&&t.bc<=Math.max(0,B.cash)&&t.acard<=A.cards&&t.bcard<=B.cards;
 }
@@ -854,7 +854,7 @@ function modalHTML(){
    <div class="tsec"><h4>${mk(me.id)} ${esc(me.name)} が出すもの</h4>${rows(me.id,'a')}${card('a',me.cards>0,T.acard)}${cash('a',T.ac,me.cash)}</div>
    <div class="tsec"><h4>${mk(pt.id)} ${esc(pt.name)} からもらうもの</h4>${rows(pt.id,'b')}${card('b',pt.cards>0,T.bcard)}${cash('b',T.bc,pt.cash)}</div>
    ${T.res?`<p class="tres">${esc(T.res)}</p>`:''}
-   <button class="pri" style="width:100%;margin-top:6px" onclick="A.tSubmit()" ${validTrade(t)?'':'disabled'}>${pt.cpu?'この内容で申し込む':`${esc(pt.name)} に確認してもらう`}</button>
+   ${(T.ap.length||T.ac||T.acard)&&(T.bp.length||T.bc||T.bcard)?'':'<p class="note">出すものともらうものを、両方1つ以上選んでください。</p>'}<button class="pri" style="width:100%;margin-top:6px" onclick="A.tSubmit()" ${validTrade(t)?'':'disabled'}>${pt.cpu?'この内容で申し込む':`${esc(pt.name)} に確認してもらう`}</button>
    <p class="note">抵当中の土地を受け取ると、価格の5%（抵当額の10%）の利息を払います。</p></div>`;
  }
  if(m.t==='offer'){
@@ -973,7 +973,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v7';
+const BUILD='v8';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

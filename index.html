@@ -28,7 +28,7 @@ button.pri{background:var(--acc);color:var(--accInk)}
 button.dan{background:var(--red);color:#fff}
 #app{max-width:560px;margin:0 auto;padding:10px 8px 40px}
 html{background:var(--bg)}
-#app{padding-top:max(10px,env(safe-area-inset-top));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-bottom:max(40px,env(safe-area-inset-bottom))}
+#app{padding-top:calc(env(safe-area-inset-top) + 14px);padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-bottom:max(40px,env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -178,8 +178,8 @@ html{background:var(--bg)}
 <style>
 body.landmode{overflow:hidden}
 body.landmode #app{max-width:none;padding:0}
-body.landmode #app{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.board.lb{width:100%;height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));aspect-ratio:auto;border-radius:0;border-width:2px}
+body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.board.lb{width:100%;height:calc(100vh - env(safe-area-inset-top) - 10px - env(safe-area-inset-bottom));height:calc(100dvh - env(safe-area-inset-top) - 10px - env(safe-area-inset-bottom));aspect-ratio:auto;border-radius:0;border-width:2px}
 .lb .c.tb{justify-content:center}
 .lb .c.tb .bar{position:absolute;left:-1px;top:0;bottom:0;width:2.4cqmin;height:auto;writing-mode:vertical-rl}
 .lb .c.tb>.nm,.lb .c.tb>.pr,.lb .c.tb>.ow,.lb .c.tb>.ic,.lb .c.tb>.pot{margin-left:2.4cqmin;margin-right:3cqmin}
@@ -852,8 +852,31 @@ if(S&&S.phase!=='over'){ui.setup=true}
 render();
 }
 </script>
+<style>
+#upd{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:30;background:#f2c230;color:#2a2000;font:700 15px "Zen Maru Gothic",system-ui,sans-serif;border:0;border-radius:999px;padding:12px 20px;box-shadow:0 6px 20px rgba(0,0,0,.35);min-height:44px}
+</style>
 <script>
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+{
+const BUILD='v5';
+const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
+if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+let shown=false;
+async function check(){
+ if(!ok||shown||!navigator.onLine)return;
+ try{
+  const t=await (await fetch('./index.html?check='+Date.now(),{cache:'no-store'})).text();
+  const m=t.match(/const BUILD='([^']+)'/);
+  if(m&&m[1]!==BUILD){
+   shown=true;
+   navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+   const b=document.createElement('button');b.id='upd';b.textContent='新しいバージョンがあります（タップで更新）';
+   b.onclick=()=>location.reload();document.body.appendChild(b);
+  }
+ }catch(e){}
+}
+addEventListener('load',()=>setTimeout(check,1500));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+}
 </script>
 </body>
 </html>

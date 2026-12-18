@@ -162,6 +162,7 @@ html{background:var(--bg)}
 .cst button{min-height:40px;padding:4px 10px}
 .tres{background:var(--acc);color:var(--accInk);border-radius:10px;padding:8px 12px;font-weight:700}
 .sel{width:100%;font:inherit;font-size:16px;font-weight:700;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid rgba(128,128,128,.4);background:var(--panel);color:var(--ink);margin:6px 0 8px}
+.rulesm h4{margin:6px 0 4px;font-size:16px}.rulesm ul{padding-left:1.2em;margin:0 0 12px;font-size:14.5px;line-height:1.6}
 .rtog{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;font-weight:500}
 .rtog .box{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid rgba(128,128,128,.6);display:grid;place-items:center;font-weight:900}
 .rtog.on{background:light-dark(#fff4cc,#3a3215)}.rtog.on .box{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
@@ -225,9 +226,11 @@ body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-i
 .lc .who{font-size:14px;gap:6px;flex-wrap:wrap;justify-content:center;text-align:center}
 .lc .who .tok{width:18px;height:18px;font-size:10px;border-width:2px}
 .lbtn button{min-height:34px;padding:4px 12px;font-size:13px}
-.lc2{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;justify-content:center}
-.lc2 .mbar{margin:0;min-height:0;padding:8px 10px}
-.lc2 .mr{font-size:13px}.lc2 .mr b{font-size:15px}
+.lc2{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;justify-content:flex-start}
+.lc2>*{flex:none}
+.lc2 .mbar{margin:0;min-height:0;padding:8px 10px;gap:6px}
+.lc2 .mr{font-size:14px;flex-wrap:wrap;white-space:normal;row-gap:0}.lc2 .mr b{font-size:17px}.lc2 .mr small{flex-basis:100%;font-size:12px;white-space:nowrap;padding-left:2px}.lc2 .mr em{margin-left:auto}
+.lc2 .mr+.mr{border-top:1px solid rgba(128,128,128,.2);padding-top:5px}
 .lc .msg{font-size:13.5px;max-width:none;text-align:left;line-height:1.4}
 .lc .card{font-size:13.5px;max-width:none;padding:8px 10px;border-radius:8px;border-top-width:5px}
 .lc .card b{font-size:11px}
@@ -662,7 +665,7 @@ function commitTx(){
  S.money.items.push(...ui.tx);ui.tx=[];
 }
 function act(fn){if(!S)return;begin();fn();settleOthers();commitTx();save();calcDelta();render();playFx();schedule()}
-function chip(id){if(id==null)return'<span class="chip bank">銀行</span>';if(id==='pot')return'<span class="chip pot">休憩所の貯金</span>';const p=S.players[id];return`<span class="chip" style="background:${p.color}">${mk(p.id)} ${esc(p.name)}</span>`}
+function chip(id){if(id==null)return'<span class="chip bank">銀行</span>';if(id==='pot')return'<span class="chip pot">休憩所</span>';const p=S.players[id];return`<span class="chip" style="background:${p.color}">${mk(p.id)} ${esc(p.name)}</span>`}
 
 let AC=null;
 function ac(){if(!ui.sound)return null;try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
@@ -740,11 +743,11 @@ function infoParts(){
  const who=S.phase==='over'?`<div class="who">${esc(S.players[S.winner].name)} の勝利！</div>`:`<div class="who"><span class="tok" style="background:${p.color}">${mk(p.id)}</span>${esc(p.name)} の番<span style="font-weight:500;color:var(--sub);font-size:.85em">　${S.round}周目${S.limit?` / ${S.limit}`:''}</span></div>`;
  return{dice:`<div class="dice">${dieHTML(S.dice[0])}${dieHTML(S.dice[1])}</div>`,who,body:card||`<div class="msg">${esc(S.msg)}</div>`};
 }
-function moneyHTML(){
+function moneyHTML(n=2){
  const it=(S.money&&S.money.items)||[];
  if(!it.length)return`<div class="mbar"><div class="mr none">お金の動きはここに表示されます</div></div>`;
  const so=[...it].sort((x,y)=>((y.f!=null&&y.t!=null)-(x.f!=null&&x.t!=null))||y.a-x.a);
- const rows=so.slice(0,2).map((t,k)=>`<div class="mr">${chip(t.f)}<span class="ar">→</span>${chip(t.t)}<b>${fmt(t.a)}</b><small>${esc(t.w)}</small>${k===1&&so.length>2?`<em>ほか${so.length-2}件</em>`:''}</div>`).join('');
+ const rows=so.slice(0,n).map((t,k)=>`<div class="mr">${chip(t.f)}<span class="ar">→</span>${chip(t.t)}<b>${fmt(t.a)}</b><small>${esc(t.w)}</small>${k===n-1&&so.length>n?`<em>ほか${so.length-n}件</em>`:''}</div>`).join('');
  return`<div class="mbar">${rows}</div>`;
 }
 function statHTML(){const x=infoParts();return`<div class="stat">${x.dice}<div class="tx">${x.who}${x.body}</div></div>`}
@@ -766,7 +769,7 @@ function landCenter(){
   <div class="lc1"><div class="dice${cr?' tap':''}" ${cr?`onclick="A.${S.phase==='end'?'again':'roll'}()" role="button" aria-label="サイコロを振る"`:''}>${dieHTML(S.dice[0])}${dieHTML(S.dice[1])}</div>
    <div class="hint">${cr?'タップで振る':'&nbsp;'}</div>${x.who}
    <div class="lbtn"><button onclick="A.modal({t:'menu'})">メニュー</button></div></div>
-  <div class="lc2">${moneyHTML()}${x.body}${R().jackpot?`<div class="potl">休憩所の貯金 <b>${fmt(S.pot||0)}</b></div>`:''}</div>
+  <div class="lc2">${moneyHTML(innerHeight<340?2:innerHeight<470?3:4)}${x.body}${R().jackpot?`<div class="potl">休憩所の貯金 <b>${fmt(S.pot||0)}</b></div>`:''}</div>
   <div class="lc3${S.phase==='auction'?' auc':''}"><div class="lpl${S.players.length>4?' two':''}">${pl}</div><div class="lctrl">${ctrlHTML()}</div></div></div>`;
 }
 function ctrlHTML(){
@@ -809,6 +812,18 @@ function playersHTML(){
  }).join('');
 }
 
+const RULE_LIST=`
+ <li>所持金は開始画面で選んだ額（ふつうは1500万）でスタート。スタートを通るたびに200万。</li>
+ <li>誰のものでもない土地に止まったら買えます。他人の土地ならレンタル料を払います。</li>
+ <li>同じ色を全部そろえるとレンタル料2倍、さらに家（4軒まで）→ホテルを建てられます。建物は色の中で均等に建てます。</li>
+ <li>空港は持っている数で、公共会社はサイコロの目でレンタル料が決まります。</li>
+ <li>ゾロ目ならもう一度。3回連続だと牢屋行き。牢屋はゾロ目・50万・カードで出られます。</li>
+ <li>お金が足りないときは建物を半額で売るか、土地を抵当に入れます（解除は価格の55%）。払えなければ破産です。</li>
+ <li>「拡大する」で盤面が大きくなり、手番の人のコマを自動で追いかけます。指でスクロールして盤面全体も見られます。</li>
+ <li>自分の番に「交換」から、ほかのプレイヤーと土地・お金・脱出カードを交換できます（建物のある色は出せません）。CPUからも申し込みが来ます。</li>
+ <li>効果音はメニューからオン・オフできます。</li>
+ <li>周回制なら決めた周数で終了し、総資産の多い人が勝ち。</li>
+ <li>マスをタップすると詳細を見られます。進行は自動で保存されます。</li>`;
 const RULES=[
  {k:'jackpot',t:'休憩所ジャックポット',d:'税金・罰金・出所料を休憩所に貯めて、止まった人が総取り'},
  {k:'auction',t:'見送った土地はオークション',d:'買わなかった土地を、全員で競り合う'},
@@ -832,18 +847,7 @@ function setupHTML(){
  ${RULES.map(x=>`<button class="rtog${ui.rules[x.k]?' on':''}" onclick="A.rule('${x.k}')" aria-pressed="${!!ui.rules[x.k]}"><span class="box">${ui.rules[x.k]?'✓':''}</span><span><b>${x.t}</b><small>${x.d}</small></span></button>`).join('')}
  <p class="note">「人間」を複数にすると、1台の端末で交代しながら遊べます。</p>
  <button class="pri go" onclick="A.start()">ゲーム開始</button>
- <details class="rules"><summary>ルール</summary><ul>
- <li>所持金1500万でスタート。スタートを通るたびに200万。</li>
- <li>誰のものでもない土地に止まったら買えます。他人の土地ならレンタル料を払います。</li>
- <li>同じ色を全部そろえるとレンタル料2倍、さらに家（4軒まで）→ホテルを建てられます。建物は色の中で均等に建てます。</li>
- <li>空港は持っている数で、公共会社はサイコロの目でレンタル料が決まります。</li>
- <li>ゾロ目ならもう一度。3回連続だと牢屋行き。牢屋はゾロ目・50万・カードで出られます。</li>
- <li>お金が足りないときは建物を半額で売るか、土地を抵当に入れます（解除は価格の55%）。払えなければ破産です。</li>
- <li>「拡大する」で盤面が大きくなり、手番の人のコマを自動で追いかけます。指でスクロールして盤面全体も見られます。</li>
- <li>自分の番に「交換」から、ほかのプレイヤーと土地・お金・脱出カードを交換できます（建物のある色は出せません）。CPUからも申し込みが来ます。</li>
- <li>効果音はメニューからオン・オフできます。</li>
- <li>周回制なら決めた周数で終了し、総資産の多い人が勝ち。</li>
- <li>マスをタップすると詳細を見られます。進行は自動で保存されます。</li></ul></details></div>`;
+ <details class="rules"><summary>ルール</summary><ul>${RULE_LIST}</ul></details></div>`;
 }
 
 function modalHTML(){
@@ -904,11 +908,17 @@ function modalHTML(){
    <div class="tsec"><h4>${esc(B_.name)} がもらうもの</h4><p>${esc(tradeSide(o.ap,o.ac,o.acard))}</p></div>
    ${B_.cpu?'':`<div style="display:flex;gap:8px"><button class="pri" style="flex:1" onclick="A.offerYes()">受ける</button><button style="flex:1" onclick="A.offerNo()">断る</button></div>`}</div>`;
  }
+ if(m.t==='rules'){
+  const on=RULES.filter(x=>R()[x.k]);
+  return head('ルール')+`<div class="mb rulesm"><h4>このゲームの設定</h4><ul><li>初期資金：${fmt(R().cash||1500)}</li><li>終了条件：${S.limit?`${S.limit}周で終了（総資産がいちばん多い人の勝ち）`:'無制限（1人を残して全員が破産するまで）'}</li>${on.length?on.map(x=>`<li><b>${x.t}</b>：${x.d}</li>`).join(''):'<li>カスタムルール：なし</li>'}</ul>
+   <h4>基本のルール</h4><ul>${RULE_LIST}<li>牢屋から出る方法：自分の番の最初に50万払う／脱出カードを使う／ゾロ目を出す（3回目は自動で50万払って出る）。</li><li>マスをタップすると、レンタル料などの詳細を見られます。</li></ul>
+   <button style="width:100%" onclick="A.modal({t:'menu'})">メニューに戻る</button></div>`;
+ }
  if(m.t==='bankrupt'){
   return head('破産しますか？','#d9372b')+`<div class="mb"><p>残っている建物と土地を自動で処分します。それでも払えなければ破産して、ゲームから抜けます。</p><div style="display:flex;gap:8px"><button class="dan" style="flex:1" onclick="A.bankrupt()">処分して精算する</button><button style="flex:1" onclick="A.close()">やめる</button></div></div>`;
  }
  if(m.t==='menu'){
-  return head('メニュー')+`<div class="mb" style="display:grid;gap:8px"><button onclick="A.speed()">${ui.fast?'CPUの速さ：速い → ふつうにする':'CPUの速さ：ふつう → 速くする'}</button><button onclick="A.sound()">効果音：${ui.sound?'オン → オフにする':'オフ → オンにする'}</button>${fsOK()?`<button onclick="A.fs()">${document.fullscreenElement||document.webkitFullscreenElement?'全画面を終了':'全画面で遊ぶ'}</button>`:''}<button onclick="A.newSetup()">新しいゲームを始める</button><p class="note">このゲームのルール：初期資金 ${fmt(R().cash||1500)}${RULES.filter(x=>R()[x.k]).map(x=>`・${x.t}`).join('')}${S.limit?`・${S.limit}周で終了`:''}</p></div>`;
+  return head('メニュー')+`<div class="mb" style="display:grid;gap:8px"><button onclick="A.speed()">${ui.fast?'CPUの速さ：速い → ふつうにする':'CPUの速さ：ふつう → 速くする'}</button><button onclick="A.sound()">効果音：${ui.sound?'オン → オフにする':'オフ → オンにする'}</button><button onclick="A.modal({t:'rules'})">ルールを見る</button>${fsOK()?`<button onclick="A.fs()">${document.fullscreenElement||document.webkitFullscreenElement?'全画面を終了':'全画面で遊ぶ'}</button>`:''}<button onclick="A.newSetup()">新しいゲームを始める</button><p class="note">このゲームのルール：初期資金 ${fmt(R().cash||1500)}${RULES.filter(x=>R()[x.k]).map(x=>`・${x.t}`).join('')}${S.limit?`・${S.limit}周で終了`:''}</p></div>`;
  }
  return'';
 }
@@ -1014,7 +1024,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v16';
+const BUILD='v17';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

@@ -276,6 +276,41 @@ body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-i
 .lctrl .q{flex-basis:100%;font-size:12.5px;font-weight:700;line-height:1.35}
 .lctrl .q small{display:block;font-size:11.5px;color:var(--sub);font-weight:500}
 .lctrl button{min-height:34px;padding:4px 10px;font-size:13px;flex:1 1 auto}
+
+/* ---- 横画面：マスを大きく ---- */
+.board.lb{grid-template-columns:15fr repeat(9,7.78fr) 15fr;grid-template-rows:15fr repeat(9,7.78fr) 15fr}
+.board.lb .c .nm{font-size:3.9cqh;margin-top:0;line-height:1.1}
+.board.lb .c .pr{font-size:2.9cqh;line-height:1.1}
+.board.lb .c .ow{font-size:3cqh;padding:0 .8cqh;border-radius:1cqh;margin-top:.3cqh;gap:.5cqh}
+.board.lb .c .ow em{font-size:2.5cqh;display:block}
+.board.lb .c .pot{font-size:2.9cqh;padding:0 .8cqh;border-radius:1cqh}
+.board.lb .c .tok{width:3.8cqh;height:3.8cqh;font-size:2.4cqh;border-width:.45cqh}
+.board.lb .c .tk.many .tok{width:2.8cqh;height:2.8cqh;font-size:1.8cqh;border-width:.3cqh}
+.board.lb .c.sp .nm{font-size:2.9cqh;word-break:normal}
+.board.lb .c .ic{font-size:3.4cqh;line-height:1.05}
+.board.lb .c.corner .ic{font-size:6cqh}.board.lb .c.corner .nm{font-size:3.8cqh}
+.board.lb .c.sl .ic,.board.lb .c.sr .ic{display:none}
+.board.lb .c.sl,.board.lb .c.sr{flex-direction:row;align-items:center;justify-content:center;gap:1.2cqh}
+.board.lb .c.sl{padding:0 1.3cqw 0 8.6cqh}.board.lb .c.sr{padding:0 8.6cqh 0 1.3cqw}
+.board.lb .c.sl .bar,.board.lb .c.sr .bar{width:1.3cqw;font-size:2.2cqh}
+.board.lb .c.sl>*:not(.bar):not(.tk),.board.lb .c.sr>*:not(.bar):not(.tk){margin:0;flex:none}
+.board.lb .c.sl .ow,.board.lb .c.sr .ow{flex:0 1 auto;min-width:0}
+.board.lb .c.sl .tk,.board.lb .c.sr .tk,.board.lb .c.sl .tk.many,.board.lb .c.sr .tk.many{width:8.2cqh;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:.3cqh}
+.board.lb .c.sl .tk{left:.3cqh}.board.lb .c.sr .tk{right:.3cqh}
+.board.lb .c.tb .bar{width:1.1cqw;font-size:2.2cqh}
+.board.lb .c.tb{padding:0 3.8cqh 0 1.1cqw}
+.board.lb .c.tb>*:not(.bar):not(.tk){margin:0}
+.board.lb .c.tb .ow em{display:none}
+.board.lb .c.tb.sp .nm{font-size:2.45cqh;letter-spacing:-.02em}
+.board.lb .c.tb .tk,.board.lb .c.tb .tk.many{width:3.8cqh;right:.2cqh;flex-direction:column;flex-wrap:wrap;align-content:center;gap:.3cqh}
+.board.lb .c.tb .ow{max-width:100%;margin-top:.4cqh}
+/* 横画面：サイコロを縦に並べて真ん中を広く */
+.center.lc{grid-template-columns:minmax(88px,.42fr) minmax(0,1.55fr) minmax(0,1.1fr)}
+.lc .dice{flex-direction:column;gap:6px}
+.lc .die{width:clamp(34px,11.5vh,48px);height:clamp(34px,11.5vh,48px);padding:clamp(5px,1.8vh,7px)}
+.lc .die i{width:clamp(5px,2vh,8px);height:clamp(5px,2vh,8px)}
+.lc .who{font-size:13px;flex-direction:column;gap:2px}
+.lc1{gap:4px}
 </style>
 <div id="app"></div>
 <div id="modal"></div>
@@ -1046,7 +1081,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v18';
+const BUILD='v19';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

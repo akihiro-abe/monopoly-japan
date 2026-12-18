@@ -206,6 +206,34 @@ html{background:var(--bg)}
 </style>
 
 <style>
+.cfx{position:fixed;inset:0;z-index:40;background:rgba(10,20,15,.62);display:grid;place-items:center;align-content:center;gap:18px;cursor:pointer;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:cfin .25s ease;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@keyframes cfin{from{opacity:0}}
+.cstage{position:relative;width:min(64vw,270px,44vh);aspect-ratio:.7;perspective:900px}
+.cflip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.75,.25,1.15);animation:cfloat 2.2s ease-in-out infinite}
+.cflip.on{transform:rotateY(180deg) scale(1.06);animation:none}
+@keyframes cfloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
+.cface{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 18px 40px rgba(0,0,0,.45);border:6px solid #fff}
+.cback{color:#fff;background:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 10px,transparent 10px 20px),linear-gradient(160deg,#f59b3a,#d9541e)}
+.ch .cback{}.cc .cback{background:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 10px,transparent 10px 20px),linear-gradient(160deg,#4aa8ec,#1f5fb8)}
+.cq{font-size:min(30vw,130px,20vh);font-weight:900;line-height:1;text-shadow:0 4px 0 rgba(0,0,0,.2)}
+.cl{font-size:20px;font-weight:900;letter-spacing:.1em;margin-top:6px}
+.cfront{transform:rotateY(180deg);background:#fffdf6;color:#222;padding:18px;text-align:center;gap:10px}
+.cfront b{font-size:15px;color:#fff;background:#d9541e;border-radius:999px;padding:3px 14px}
+.cc .cfront b{background:#1f5fb8}
+.cfront p{margin:0;font-size:clamp(16px,5.2vw,22px);font-weight:700;line-height:1.45}
+.cfront small{font-size:15px;font-weight:900;min-height:1em}
+.cfront.good{border-color:#f2c230;box-shadow:0 0 0 4px #f2c230,0 0 46px 10px rgba(242,194,48,.75),0 18px 40px rgba(0,0,0,.45)}.cfront.good small{color:#c08a00}
+.cfront.bad{border-color:#d9372b;box-shadow:0 0 0 4px #d9372b,0 18px 40px rgba(0,0,0,.45)}.cfront.bad small{color:#d9372b}
+.cflip.on .cfront.bad{animation:cshake .5s .7s}
+@keyframes cshake{20%,60%{transform:rotateY(180deg) translateX(8px)}40%,80%{transform:rotateY(180deg) translateX(-8px)}}
+.conf{position:absolute;left:50%;top:50%;pointer-events:none}
+.conf i{position:absolute;width:10px;height:14px;border-radius:2px;opacity:0;animation:cboom 1.3s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes cboom{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 80px)) rotate(var(--r))}}
+.chint{color:#fff;font-weight:900;font-size:16px;text-shadow:0 2px 6px rgba(0,0,0,.6);animation:cblink 1.4s ease-in-out infinite}
+@keyframes cblink{50%{opacity:.5}}
+.landmode .cstage{aspect-ratio:1.45;width:min(62vw,380px,calc(60vh * 1.45))}
+.landmode .cfx{gap:10px}.landmode .cq{font-size:min(16vh,110px)}.landmode .cfront{padding:12px;gap:6px}
+.landmode .cfront p{font-size:clamp(16px,5.2vh,24px)}
 body.landmode{overflow:hidden}
 body.landmode #app{max-width:none;padding:0}
 body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -314,6 +342,7 @@ body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-i
 </style>
 <div id="app"></div>
 <div id="modal"></div>
+<div id="cardfx"></div>
 
 <script>
 {
@@ -414,9 +443,10 @@ const KEY='nippon-fudosan-v1';
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 
 let S=null;
-const ui={setup:true,modal:null,cfg:[{name:'あなた',cpu:false},{name:'CPU 1',cpu:true},{name:'CPU 2',cpu:true}],fast:false,rolled:false,limit:30,rules:{cash:1500,jackpot:false,auction:false,firstLap:false,incomeTax:false},land:false,fx:[],tx:[],lm:null,delta:null,before:null,sound:true,zoom:false};
+const ui={setup:true,modal:null,cfg:[{name:'あなた',cpu:false},{name:'CPU 1',cpu:true},{name:'CPU 2',cpu:true}],fast:false,rolled:false,limit:30,cardFx:true,rules:{cash:1500,jackpot:false,auction:false,firstLap:false,incomeTax:false},land:false,fx:[],tx:[],lm:null,delta:null,before:null,sound:true,zoom:false};
 try{const z=localStorage.getItem('nippon-fudosan-zoom');ui.zoom=z?z==='on':innerWidth<600}catch(e){}
 try{const rr=JSON.parse(localStorage.getItem('nippon-fudosan-rules')||'null');if(rr)Object.assign(ui.rules,rr)}catch(e){}
+try{ui.cardFx=localStorage.getItem('nippon-fudosan-cardfx')!=='off'}catch(e){}
 try{ui.sound=localStorage.getItem('nippon-fudosan-sound')!=='off'}catch(e){}
 
 const rnd6=()=>1+Math.floor(Math.random()*6);
@@ -483,9 +513,22 @@ function land(p,sum){
  }
 }
 
+function pickCard(key){const k=S[key].shift();S[key].push(k);return k}
+function cardTone(a){if(a.money>0||a.each>0||a.card||a.move===0)return'good';if(a.money<0||a.each<0||a.repair||a.jail)return'bad';return'move'}
 function draw(p,key,sum){
+ if(!p.cpu&&ui.cardFx&&!S.cardPend){S.cardPend={key,sum};log(`${p.name} は${key==='ch'?'チャンス':'ラッキー'}のマスに止まった`);return}
+ applyCard(p,key,pickCard(key),sum);
+}
+function resolveCard(){
+ const cp=S.cardPend,p=cur();if(!cp||!S.cardPick)return;
+ const k=S.cardPick.k;S.cardPend=null;S.cardPick=null;
+ applyCard(p,cp.key,k,cp.sum);
+ S.again=!!cp.dbl&&!p.jail;
+ S.phase=S.cardPend?'card':S.taxPend?'tax':S.pending!=null?'buy':'end';
+ if(S.cardPend)S.cardPend.dbl=cp.dbl;
+}
+function applyCard(p,key,k,sum){
  const deck=key==='ch'?CHANCE:CHEST;
- const k=S[key].shift();S[key].push(k);
  const c=deck[k],a=c.a,cw=c.t.split(/[。！]/)[0];
  S.card={kind:key,t:c.t};ui.fx.push('card');
  log(`【${key==='ch'?'チャンス':'ラッキー'}】${p.name}：${c.t}`);
@@ -501,7 +544,7 @@ function draw(p,key,sum){
 
 function roll(){
  const p=cur();if(S.phase!=='roll'||p.cash<0)return;
- S.pending=null;S.card=null;S.taxPend=null;ui.rolled=true;ui.lm=null;
+ S.pending=null;S.card=null;S.taxPend=null;S.cardPend=null;S.cardPick=null;ui.rolled=true;ui.lm=null;
  const d=[rnd6(),rnd6()];S.dice=d;const sum=d[0]+d[1],dbl=d[0]===d[1];
  if(p.jail){
   if(dbl){p.jail=false;p.jailTurns=0;log(`${p.name} は ${d[0]}・${d[1]} のゾロ目で牢屋を出た`);ui.lm={pid:p.id,from:p.pos,steps:sum};moveBy(p,sum);land(p,sum);return finishMove(false)}
@@ -514,7 +557,7 @@ function roll(){
  if(dbl)ui.fx.push('dbl');
  ui.lm={pid:p.id,from:p.pos,steps:sum};moveBy(p,sum);land(p,sum);finishMove(dbl);
 }
-function finishMove(dbl){const p=cur();S.again=dbl&&!p.jail;S.phase=S.taxPend?'tax':S.pending!=null?'buy':'end'}
+function finishMove(dbl){const p=cur();S.again=dbl&&!p.jail;if(S.cardPend){S.cardPend.dbl=dbl;S.phase='card';return}S.phase=S.taxPend?'tax':S.pending!=null?'buy':'end'}
 function payTax(k){const p=cur(),t=S.taxPend;if(S.phase!=='tax'||!t)return;const v=k==='pct'?t.pc:200;ui.fx.push('pay');log(`${p.name} は所得税を${k==='pct'?`総資産の10%（${fmt(v)}）`:'200万（固定）'}で払う`);pay(p,v,null,'所得税');S.taxPend=null;S.phase=S.pending!=null?'buy':'end'}
 
 function buy(){const p=cur(),i=S.pending;if(S.phase!=='buy'||i==null)return;const s=SQ[i];if(p.cash<s.price)return;p.cash-=s.price;ui.tx.push({f:p.id,t:null,a:s.price,w:`${s.name}を購入`});S.own[i]={o:p.id,h:0,m:false};ui.fx.push('buy');log(`${p.name} は${s.name}を ${fmt(s.price)} で購入`);S.pending=null;S.phase='end'}
@@ -681,6 +724,7 @@ function settleOthers(){
 /* ---- CPU ---- */
 function cpuAct(){
  if(S.phase==='auction'){const q=actor();if(q.cpu)cpuBid(q);return}
+ if(S.phase==='card'){const p=cur();if(p.cpu){if(!S.cardPick)S.cardPick={k:pickCard(S.cardPend.key)};resolveCard()}return}
  if(S.phase==='tax'){const p=cur();if(p.cpu)payTax(S.taxPend&&S.taxPend.pc<200?'pct':'fix');return}
  if(S.phase==='offer'){const q=actor();if(q.cpu){const o=S.offer;if(validTrade(o)&&cpuAccepts(q.id,o))execTrade(o);else log(`${q.name} は交換を断った`);S.offer=null;S.phase=S.prevPhase||'end'}return}
  const p=cur();if(!p.cpu||S.phase==='over')return;
@@ -824,6 +868,7 @@ function landCenter(){
 function ctrlHTML(){
  const p=cur();
  if(S.phase==='over')return`<div class="q">${esc(S.players[S.winner].name)} が日本一の不動産王になりました！${S.byAssets?`<small>総資産：${S.players.filter(q=>!q.out).map(q=>`${esc(q.name)} ${fmt(worth(q))}`).join('、')}</small>`:''}</div><button class="pri" onclick="A.newSetup()">新しいゲーム</button>`;
+ if(S.phase==='card'&&!p.cpu){return`<div class="q">${S.cardPend&&S.cardPend.key==='ch'?'チャンス':'ラッキー'}カードを引きます</div><button class="pri" onclick="A.cardTap()">${S.cardPick?'閉じる':'カードを引く'}</button>`}
  if(S.phase==='tax'&&!p.cpu&&S.taxPend){const pc=S.taxPend.pc;
   return`<div class="q">所得税：どちらで払いますか？<small>総資産 ${fmt(worth(p))}（現金＋土地＋建物）</small></div><button class="${pc>=200?'pri':''}" onclick="A.tax('fix')">200万（固定）</button><button class="${pc<200?'pri':''}" onclick="A.tax('pct')">10%：${fmt(pc)}</button>`;
  }
@@ -974,7 +1019,7 @@ function modalHTML(){
   return head('破産しますか？','#d9372b')+`<div class="mb"><p>残っている建物と土地を自動で処分します。それでも払えなければ破産して、ゲームから抜けます。</p><div style="display:flex;gap:8px"><button class="dan" style="flex:1" onclick="A.bankrupt()">処分して精算する</button><button style="flex:1" onclick="A.close()">やめる</button></div></div>`;
  }
  if(m.t==='menu'){
-  return head('メニュー')+`<div class="mb" style="display:grid;gap:8px"><button onclick="A.speed()">${ui.fast?'CPUの速さ：速い → ふつうにする':'CPUの速さ：ふつう → 速くする'}</button><button onclick="A.sound()">効果音：${ui.sound?'オン → オフにする':'オフ → オンにする'}</button><button onclick="A.modal({t:'rules'})">ルールを見る</button>${fsOK()?`<button onclick="A.fs()">${document.fullscreenElement||document.webkitFullscreenElement?'全画面を終了':'全画面で遊ぶ'}</button>`:''}<button onclick="A.newSetup()">新しいゲームを始める</button><p class="note">このゲームのルール：初期資金 ${fmt(R().cash||1500)}${RULES.filter(x=>R()[x.k]).map(x=>`・${x.t}`).join('')}${S.limit?`・${S.limit}周で終了`:''}</p></div>`;
+  return head('メニュー')+`<div class="mb" style="display:grid;gap:8px"><button onclick="A.speed()">${ui.fast?'CPUの速さ：速い → ふつうにする':'CPUの速さ：ふつう → 速くする'}</button><button onclick="A.cardFxT()">カードの演出：${ui.cardFx?'オン → オフにする':'オフ → オンにする'}</button><button onclick="A.sound()">効果音：${ui.sound?'オン → オフにする':'オフ → オンにする'}</button><button onclick="A.modal({t:'rules'})">ルールを見る</button>${fsOK()?`<button onclick="A.fs()">${document.fullscreenElement||document.webkitFullscreenElement?'全画面を終了':'全画面で遊ぶ'}</button>`:''}<button onclick="A.newSetup()">新しいゲームを始める</button><p class="note">このゲームのルール：初期資金 ${fmt(R().cash||1500)}${RULES.filter(x=>R()[x.k]).map(x=>`・${x.t}`).join('')}${S.limit?`・${S.limit}周で終了`:''}</p></div>`;
  }
  return'';
 }
@@ -993,6 +1038,24 @@ function colorize(t){
  ps.forEach(p=>{h=h.split(p.name).join(`\u0001${p.id}\u0002`)});
  h=esc(h).replace(/-?[\d,]+万/g,m=>`<b class="amt">${m}</b>`);
  return h.replace(/\u0001(\d)\u0002/g,(_,i)=>chip(+i));
+}
+function renderCardFx(){
+ const el=document.getElementById('cardfx');if(!el||!el.querySelector)return;
+ const show=S&&!ui.setup&&S.phase==='card'&&S.cardPend&&!cur().cpu&&ui.cardFx;
+ const key=show?(S.cardPick?'f'+S.cardPend.key+S.cardPick.k:'b'+S.cardPend.key):'';
+ if(key===ui.cfxKey)return;const prev=ui.cfxKey||'';ui.cfxKey=key;
+ if(!show){el.innerHTML='';return}
+ const kind=S.cardPend.key,title=kind==='ch'?'チャンス':'ラッキー';
+ let front='',tone='move';
+ if(S.cardPick){const c=(kind==='ch'?CHANCE:CHEST)[S.cardPick.k];tone=cardTone(c.a);front=esc(c.t)}
+ const conf=tone==='good'?Array.from({length:22},(_,i)=>`<i style="--x:${Math.round(Math.cos(i*2.39)*(120+i*7))}px;--y:${Math.round(Math.sin(i*2.39)*(110+i*6))}px;--r:${i*47}deg;background:${['#f2c230','#e53935','#1e88e5','#43a047','#fb8c00','#fff'][i%6]};animation-delay:${.45+i*.012}s"></i>`).join(''):'';
+ el.innerHTML=`<div class="cfx" onclick="A.cardTap()" role="button" aria-label="${S.cardPick?'カードを閉じる':'カードを引く'}">
+  <div class="cstage"><div class="cflip ${kind}${S.cardPick&&!prev.startsWith('b')?' on':''}">
+   <div class="cface cback"><span class="cq">${kind==='ch'?'?':'✿\uFE0E'}</span><span class="cl">${title}</span></div>
+   <div class="cface cfront ${tone}"><b>${title}</b><p>${front}</p><small>${tone==='good'?'ラッキー！':tone==='bad'?'あらら…':''}</small></div>
+  </div><div class="conf">${conf}</div></div>
+  <div class="chint">${S.cardPick?'タップして閉じる':'タップしてカードを引く'}</div></div>`;
+ if(S.cardPick&&prev.startsWith('b'))requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=el.querySelector('.cflip');if(f)f.classList.add('on')}));
 }
 function render(){
  const app=document.getElementById('app');let sl=0,st=0;
@@ -1021,6 +1084,7 @@ function render(){
  md.innerHTML=h?`<div class="ov${same?' still':''}" onclick="if(event.target===this)A.close()"><div class="sheet" role="dialog">${h}</div></div>`:'';
  if(same){const ns=md.querySelector('.sheet');if(ns)ns.scrollTop=ss;const nm=md.querySelector('.sheet .mb');if(nm)nm.scrollTop=sm}
  ui.lastModal=key;ui.delta=null;
+ renderCardFx();
 }
 
 const canH=()=>S&&!ui.setup&&!ui.anim&&S.phase!=='over'&&!actor().cpu;
@@ -1054,6 +1118,8 @@ window.A={
  info:i=>{ui.modal={t:'info',i};render()},
  modal:m=>{ui.modal=m;render()},
  tax:k=>{if(canH()&&S.phase==='tax')act(()=>payTax(k))},
+ cardFxT:()=>{ui.cardFx=!ui.cardFx;try{localStorage.setItem('nippon-fudosan-cardfx',ui.cardFx?'on':'off')}catch(e){}ui.modal=null;render()},
+ cardTap:()=>{if(!canH()||S.phase!=='card'||!S.cardPend)return;if(!S.cardPick){S.cardPick={k:pickCard(S.cardPend.key)};save();renderCardFx();const c=(S.cardPend.key==='ch'?CHANCE:CHEST)[S.cardPick.k],t=cardTone(c.a);setTimeout(()=>sfx('card'),120);setTimeout(()=>sfx(t==='good'?'win':t==='bad'?'pay':'land'),560)}else{ui.cfxKey=null;act(resolveCard)}},
  close:()=>{ui.modal=null;ui.debtMode=false;render()},
  sound:()=>{ui.sound=!ui.sound;try{localStorage.setItem('nippon-fudosan-sound',ui.sound?'on':'off')}catch(e){}ui.modal=null;render();sfx('buy')},
  fs:()=>{ui.modal=null;try{const d=document,el=d.documentElement;let r;if(d.fullscreenElement||d.webkitFullscreenElement)r=(d.exitFullscreen||d.webkitExitFullscreen).call(d);else r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}render()},
@@ -1081,7 +1147,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v19';
+const BUILD='v20';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

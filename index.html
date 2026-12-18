@@ -287,6 +287,7 @@ button.newbtn{background:#1f5c46;color:#fff}
 .cq{font-size:min(30vw,130px,20vh);font-weight:900;line-height:1;text-shadow:0 4px 0 rgba(0,0,0,.2)}
 .cl{font-size:20px;font-weight:900;letter-spacing:.1em;margin-top:6px}
 .cfront{transform:rotateY(180deg);background:#fffdf6;color:#222;padding:18px;text-align:center;gap:10px}
+.ph{display:inline-block}
 .cfront b{font-size:15px;color:#fff;background:#d9541e;border-radius:999px;padding:3px 14px}
 .cc .cfront b{background:#1f5fb8}
 .cfront p{margin:0;font-size:clamp(16px,5.2vw,22px);font-weight:700;line-height:1.45}
@@ -382,7 +383,7 @@ body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-i
 @keyframes rpul{50%{box-shadow:0 0 0 4px rgba(217,55,43,.35)}}
 .lc .who .rnd{margin:2px 0 0;font-size:11px;padding:1px 6px 3px;white-space:normal;flex-wrap:wrap;justify-content:center;max-width:100%;border-radius:10px}.lc .who .rnd em{margin-left:0}
 @media (max-height:340px){.lc .who>.tok{display:none}.lc .who .rnd{line-height:1.25}.lc .hint{display:none}.lc .die{width:32px;height:32px;padding:5px}.lc .die i{width:5px;height:5px}.lc1{gap:2px}.lc .who{font-size:12px}.lbtn button{min-height:28px;font-size:12px}}
-.ffloat.rndf{font-size:18px}.ffloat.rndf .ftag{font-size:16px}
+.ffloat.rndf{font-size:18px}.ffloat .last1{font-size:24px;color:#d9372b;letter-spacing:.02em}.ffloat.rndf .ftag{font-size:16px}
 .lctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lctrl .q{flex-basis:100%;font-size:12.5px;font-weight:700;line-height:1.35}
 .lctrl .q small{display:block;font-size:11.5px;color:var(--sub);font-weight:500}
@@ -950,7 +951,7 @@ function cellHTML(s,i){
 function roundBadge(){
  if(!S.limit)return`<span class="rnd">${S.round}周目</span>`;
  const rem=S.limit-S.round+1,cls=rem<=1?'last':rem<=3?'near':rem<=5?'soon':'';
- return`<span class="rnd ${cls}"><b>${S.round}</b>/${S.limit}周${rem<=5?`<em>${rem<=1?'最終周！':`あと${rem}周`}</em>`:''}<i style="width:${Math.min(100,Math.round((S.round-1)/S.limit*100))}%"></i></span>`;
+ return`<span class="rnd ${cls}"><b>${S.round}</b>/${S.limit}周${rem<=5?`<em>${rem<=1?'ラスト1周！':`あと${rem}周`}</em>`:''}<i style="width:${Math.min(100,Math.round((S.round-1)/S.limit*100))}%"></i></span>`;
 }
 function infoParts(){
  const p=cur();
@@ -1196,7 +1197,7 @@ function doFx(e){
   case 'bust':{const el=cardEl(e.p);pulse(el,'crumble',1500);floatAt(rectOf(el),`${chip(e.p)}<b>破産…</b>`,'f-sm',2200);break}
   case 'trade':{floatAt(rectOf(document.querySelector('.center'))||vmid(),`<span class="swA">${chip(e.a)}</span><span class="swp">⇄</span><span class="swB">${chip(e.b)}</span><b>交換成立！</b>`,'f-big',2400);sfx('trade');break}
   case 'win':{winFx(e.p);break}
-  case 'round':{floatAt(vmid(),e.rem===1?'<span class="ftag red">最終周！</span><b>これがラストの1周</b>':`<span class="ftag${e.rem<=3?' red':''}">あと${e.rem}周</span><b>終わりが近づいてきた</b>`,'f-big rndf',2800);if(e.rem===1)flash('');sfx(e.rem===1?'set':'shine');break}
+  case 'round':{floatAt(vmid(),e.rem===1?'<b class="last1">ラスト1周！！</b>':`<span class="ftag${e.rem<=3?' red':''}">あと${e.rem}周</span><b>${e.rem<=3?'ラストスパート！':'そろそろ終盤'}</b>`,'f-big rndf',2800);if(e.rem===1)flash('');sfx(e.rem===1?'set':'shine');break}
  }
 }
 function winFx(pid){
@@ -1248,6 +1249,17 @@ function jailFx(id){
   if(rm){sir.remove()}
  }catch(e){}
 }
+function phr(t){
+ t=String(t);let segs;
+ try{segs=[...new Intl.Segmenter('ja',{granularity:'word'}).segment(t)].map(x=>x.segment)}catch(e){segs=t.split(/(?<=[。！、）])/)}
+ const ch=[];
+ for(const w of segs){
+  const pv=ch.length?ch[ch.length-1]:'';
+  const att=ch.length&&((/^[\u3041-\u309f\u30fc]+$/.test(w)&&w.length<=3)||/^[、。！？）\s・…]+$/.test(w)||/^[万円軒周回枚]/.test(w)||/[（\u4e00-\u9fff\u30a0-\u30ff]$/.test(pv)&&/^[\u4e00-\u9fff0-9]/.test(w)||/（$/.test(pv));
+  if(att)ch[ch.length-1]+=w;else ch.push(w);
+ }
+ return ch.map(c=>`<span class="ph">${esc(c)}</span>`).join('');
+}
 function renderCardFx(){
  const el=document.getElementById('cardfx');if(!el||!el.querySelector)return;
  const show=S&&!ui.setup&&S.phase==='card'&&S.cardPend&&!cur().cpu&&ui.cardFx;
@@ -1256,7 +1268,7 @@ function renderCardFx(){
  if(!show){el.innerHTML='';return}
  const kind=S.cardPend.key,title=kind==='ch'?'チャンス':'ラッキー';
  let front='',tone='move';
- if(S.cardPick){const c=(kind==='ch'?CHANCE:CHEST)[S.cardPick.k];tone=cardTone(c.a);front=esc(c.t)}
+ if(S.cardPick){const c=(kind==='ch'?CHANCE:CHEST)[S.cardPick.k];tone=cardTone(c.a);front=phr(c.t)}
  const conf=tone==='good'?Array.from({length:22},(_,i)=>`<i style="--x:${Math.round(Math.cos(i*2.39)*(120+i*7))}px;--y:${Math.round(Math.sin(i*2.39)*(110+i*6))}px;--r:${i*47}deg;background:${['#f2c230','#e53935','#1e88e5','#43a047','#fb8c00','#fff'][i%6]};animation-delay:${.45+i*.012}s"></i>`).join(''):'';
  el.innerHTML=`<div class="cfx" onclick="A.cardTap()" role="button" aria-label="${S.cardPick?'カードを閉じる':'カードを引く'}">
   <div class="cstage"><div class="cflip ${kind}${S.cardPick&&!prev.startsWith('b')?' on':''}">
@@ -1361,7 +1373,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v27';
+const BUILD='v28';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

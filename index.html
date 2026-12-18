@@ -60,6 +60,10 @@ html{background:var(--bg)}
 .c.sl .tk,.c.sr .tk{top:0;bottom:0;width:3.4cqmin;flex-direction:column;justify-content:center;align-content:center}
 .c.sl .tk{left:.2cqmin;right:auto}.c.sr .tk{right:.2cqmin;left:auto}
 .c .pot{background:#f2c230;color:#2a2000;border-radius:.8cqmin;padding:0 .7cqmin;font-size:2.1cqmin;font-weight:900;margin-top:.3cqmin}
+.c .tk.many{gap:.15cqmin}.c .tk.many .tok{width:2.2cqmin;height:2.2cqmin;font-size:1.3cqmin;border-width:.25cqmin}
+.c.sl .tk.many,.c.sr .tk.many,.lb .c.tb .tk.many{width:5cqmin;flex-direction:row;flex-wrap:wrap;align-content:center}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%}
+.seg button{padding:8px 4px}
 .c.mort{background:repeating-linear-gradient(45deg,var(--cell),var(--cell) 3px,rgba(128,128,128,.25) 3px,rgba(128,128,128,.25) 6px)}
 .c.here{outline:.6cqmin solid var(--acc);outline-offset:-.6cqmin;z-index:1}
 .bwrap{position:relative}
@@ -244,7 +248,8 @@ body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-i
 .center.lc{padding:8px;gap:8px}
 .lc .die{width:clamp(36px,15vh,54px);height:clamp(36px,15vh,54px);padding:clamp(5px,2vh,7px)}
 .lc .die i{width:clamp(6px,2.4vh,9px);height:clamp(6px,2.4vh,9px)}
-.lpl{gap:3px}.lp{padding:2px 8px;font-size:12.5px}.lp .tok{width:16px;height:16px;font-size:9px}
+.lpl{gap:3px}
+.lpl.two{grid-template-columns:1fr 1fr;gap:3px 4px}.lpl.two .lp{font-size:11.5px;padding:2px 6px;gap:4px;white-space:nowrap}.lpl.two .lp .ln{display:none}.lpl.two .lp b{font-size:12px}.lpl.two .lp .tok{width:14px;height:14px;font-size:8px}.lpl.two .lp .dl{display:none}.lp{padding:2px 8px;font-size:12.5px}.lp .tok{width:16px;height:16px;font-size:9px}
 .lbtn button{min-height:30px;padding:2px 10px;font-size:12px}
 @media (max-height:360px){.lc .who{font-size:12.5px}.lc .hint{font-size:11.5px}.lc1{gap:3px}.lc .msg,.lc .card{font-size:12.5px}.lc2 .mr{font-size:12px}.lc2 .mbar{padding:5px 8px}.lctrl button{min-height:32px}}
 .ov{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
@@ -352,9 +357,9 @@ const CHEST=[
  {t:'道路の補修費。家1軒につき40万、ホテル1軒につき115万を払う',a:{repair:[40,115]}},
  {t:'牢屋から出られるカード（使うまで持っておける）',a:{card:1}}
 ];
-const MARKS=['★','♥\uFE0E','▲','♣\uFE0E'];
+const MARKS=['★','♥\uFE0E','▲','♣\uFE0E','◆','●','■','✚'];
 const mk=id=>MARKS[id]||'●';
-const COLORS=['#e53935','#1e88e5','#43a047','#fb8c00'];
+const COLORS=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00838f','#d81b60','#6d4c41'];
 const KEY='nippon-fudosan-v1';
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 
@@ -684,7 +689,7 @@ function cpuWillRoll(){const p=cur();return S.phase==='roll'&&p.cash>=0&&!(p.jai
 
 /* ---- rendering ---- */
 function gridPos(i){if(i<=10)return[11,11-i];if(i<=20)return[11-(i-10),1];if(i<=30)return[1,1+(i-20)];return[1+(i-30),11]}
-function icon(s){return({go:'→',chance:'?',chest:'✿\uFE0E',tax:'¥',rail:'✈',util:s.name==='電力会社'?'⚡︎':'◆',jail:'▦',parking:'☕︎',gotojail:'⇲'})[s.type]||''}
+function icon(s){return({go:'→',chance:'?',chest:'✿\uFE0E',tax:'¥',rail:'✈',util:s.name==='電力会社'?'⚡︎':'≋',jail:'▦',parking:'☕︎',gotojail:'⇲'})[s.type]||''}
 const pips=n=>range(9).map(k=>PIPS[n].includes(k)?'<i></i>':'<span></span>').join('');
 function dieHTML(n){const d=S.dice[0]===S.dice[1]&&S.log.length>1;return`<div class="die${ui.rolled?' roll':''}${d?' dbl':''}">${pips(n)}</div>`}
 function rollFx(fn){
@@ -726,7 +731,7 @@ function cellHTML(s,i){
   ${bar}${s.type!=='prop'?`<div class="ic">${icon(s)}</div>`:''}
   <div class="nm">${side||ui.land?s.name:s.name.replace('空港','<br>空港')}</div>
   ${s.price&&!o?`<div class="pr">${s.price}</div>`:''}${s.type==='parking'&&R().jackpot?`<div class="pot">${fmt(S.pot||0)}</div>`:''}${owner?`<div class="ow${o.m?' m':''}"><span style="color:${owner.color}">${mk(owner.id)}</span><em>${esc(owner.name)}</em></div>`:''}
-  <div class="tk">${toks}</div></div>`;
+  <div class="tk${S.players.filter(p=>!p.out&&p.pos===i).length>4?' many':''}">${toks}</div></div>`;
 }
 
 function infoParts(){
@@ -762,7 +767,7 @@ function landCenter(){
    <div class="hint">${cr?'タップで振る':'&nbsp;'}</div>${x.who}
    <div class="lbtn"><button onclick="A.modal({t:'menu'})">メニュー</button></div></div>
   <div class="lc2">${moneyHTML()}${x.body}${R().jackpot?`<div class="potl">休憩所の貯金 <b>${fmt(S.pot||0)}</b></div>`:''}</div>
-  <div class="lc3${S.phase==='auction'?' auc':''}"><div class="lpl">${pl}</div><div class="lctrl">${ctrlHTML()}</div></div></div>`;
+  <div class="lc3${S.phase==='auction'?' auc':''}"><div class="lpl${S.players.length>4?' two':''}">${pl}</div><div class="lctrl">${ctrlHTML()}</div></div></div>`;
 }
 function ctrlHTML(){
  const p=cur();
@@ -816,7 +821,7 @@ function setupHTML(){
  return`<div class="setup"><h2>ニッポン<br>不動産王</h2><p class="sub">サイコロを振って日本中の土地を買い集め、相手を破産させたら勝ちのボードゲーム。</p>
  ${saved?`<button class="pri go" onclick="A.resume()">続きから遊ぶ</button><p class="note" style="margin-bottom:16px">新しく始めると、保存中のゲームは上書きされます。</p>`:''}
  <div class="lbl">プレイヤー人数</div>
- <div class="seg">${[2,3,4].map(k=>`<button class="${k===n?'on':''}" onclick="A.count(${k})">${k}人</button>`).join('')}</div>
+ <div class="seg">${[2,3,4,5,6,7,8].map(k=>`<button class="${k===n?'on':''}" onclick="A.count(${k})">${k}人</button>`).join('')}</div>
  ${ui.cfg.map((c,i)=>`<div class="prow"><span class="tok" style="background:${COLORS[i]}">${mk(i)}</span><input id="pn${i}" value="${esc(c.name)}" maxlength="10" oninput="A.name(${i},this.value)" aria-label="プレイヤー${i+1}の名前"><button class="${c.cpu?'cpu':''}" onclick="A.toggle(${i})">${c.cpu?'CPU':'人間'}</button></div>`).join('')}
  <div class="lbl" style="margin-top:12px">終了条件</div>
  <select class="sel" id="limitSel" aria-label="終了条件" onchange="A.limit(+this.value)">${[0,10,20,30,40,50,60,70,80,90,100].map(k=>`<option value="${k}" ${k===ui.limit?'selected':''}>${k?`${k}周で終了`:'無制限（破産するまで）'}</option>`).join('')}</select>
@@ -885,7 +890,7 @@ function modalHTML(){
   const card=(side,has,on)=>has?`<button class="trow${on?' on':''}" onclick="A.tCard('${side}')"><span class="tx"><b>牢屋から出られるカード</b></span><span class="box">${on?'✓':''}</span></button>`:'';
   const t={a:me.id,b:T.b,ap:T.ap,bp:T.bp,ac:T.ac,bc:T.bc,acard:T.acard,bcard:T.bcard};
   return head('交換')+`<div class="mb">
-   <div class="lbl">相手</div><div class="seg">${others.map(q=>`<button class="${q.id===T.b?'on':''}" onclick="A.tPartner(${q.id})">${mk(q.id)} ${esc(q.name)}</button>`).join('')}</div>
+   <div class="lbl">相手</div><div class="seg wrap">${others.map(q=>`<button class="${q.id===T.b?'on':''}" onclick="A.tPartner(${q.id})">${mk(q.id)} ${esc(q.name)}</button>`).join('')}</div>
    <div class="tsec"><h4>${mk(me.id)} ${esc(me.name)} が出すもの</h4>${rows(me.id,'a')}${card('a',me.cards>0,T.acard)}${cash('a',T.ac,me.cash)}</div>
    <div class="tsec"><h4>${mk(pt.id)} ${esc(pt.name)} からもらうもの</h4>${rows(pt.id,'b')}${card('b',pt.cards>0,T.bcard)}${cash('b',T.bc,pt.cash)}</div>
    ${T.res?`<p class="tres">${esc(T.res)}</p>`:''}
@@ -1009,7 +1014,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v15';
+const BUILD='v16';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

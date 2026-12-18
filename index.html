@@ -366,6 +366,17 @@ body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-i
 .debt{flex-basis:100%;background:light-dark(#fde3e1,#3d1a17);color:light-dark(#8a1c13,#ffb4ab);border:2px solid var(--red);border-radius:12px;padding:10px 12px}
 .debt b{display:block;font-size:17px;font-weight:900}.debt small{display:block;font-size:13px;line-height:1.45;margin-top:2px}
 .lctrl .debt{padding:6px 8px}.lctrl .debt b{font-size:14px}.lctrl .debt small{display:none}
+.rnd{position:relative;display:inline-flex;align-items:baseline;gap:3px;margin-left:6px;padding:1px 8px 3px;border-radius:999px;background:rgba(128,128,128,.16);color:var(--sub);font-size:.82em;font-weight:700;overflow:hidden;white-space:nowrap;vertical-align:middle}
+.rnd b{font-size:1.15em;color:var(--ink)}
+.rnd i{position:absolute;left:0;bottom:0;height:3px;background:#1f5c46;border-radius:2px}
+.rnd em{font-style:normal;font-weight:900;margin-left:4px}
+.rnd.soon{background:#fff1cc;color:#8a5a00}.rnd.soon i{background:#f2a516}
+.rnd.near{background:#ffe1d6;color:#b23c17}.rnd.near i{background:#e65a2a}.rnd.near b{color:#b23c17}
+.rnd.last{background:#d9372b;color:#fff;animation:rpul 1.2s ease-in-out infinite}.rnd.last b{color:#fff}.rnd.last i{background:#fff}
+@keyframes rpul{50%{box-shadow:0 0 0 4px rgba(217,55,43,.35)}}
+.lc .who .rnd{margin:2px 0 0;font-size:11px;padding:1px 6px 3px;white-space:normal;flex-wrap:wrap;justify-content:center;max-width:100%;border-radius:10px}.lc .who .rnd em{margin-left:0}
+@media (max-height:340px){.lc .who>.tok{display:none}.lc .who .rnd{line-height:1.25}.lc .hint{display:none}.lc .die{width:32px;height:32px;padding:5px}.lc .die i{width:5px;height:5px}.lc1{gap:2px}.lc .who{font-size:12px}.lbtn button{min-height:28px;font-size:12px}}
+.ffloat.rndf{font-size:18px}.ffloat.rndf .ftag{font-size:16px}
 .lctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lctrl .q{flex-basis:100%;font-size:12.5px;font-weight:700;line-height:1.35}
 .lctrl .q small{display:block;font-size:11.5px;color:var(--sub);font-weight:500}
@@ -388,14 +399,18 @@ body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-i
 .board.lb .c.sl{padding:0 1.3cqw 0 8.6cqh}.board.lb .c.sr{padding:0 8.6cqh 0 1.3cqw}
 .board.lb .c.sl .bar,.board.lb .c.sr .bar{width:1.3cqw;font-size:2.2cqh}
 .board.lb .c.sl>*:not(.bar):not(.tk),.board.lb .c.sr>*:not(.bar):not(.tk){margin:0;flex:none}
-.board.lb .c.sl .ow,.board.lb .c.sr .ow{flex:0 1 auto;min-width:0}
+.board.lb .c.sl>.ow.ow,.board.lb .c.sr>.ow.ow{flex:0 1 auto;min-width:0;overflow:hidden}
+.board.lb .c .ow em{min-width:0;flex:0 1 auto}
+.board.lb .c.sl .ow em,.board.lb .c.sr .ow em{display:none}
+.board.lb .c.sl>.nm.nm,.board.lb .c.sr>.nm.nm{white-space:nowrap}
 .board.lb .c.sl .tk,.board.lb .c.sr .tk,.board.lb .c.sl .tk.many,.board.lb .c.sr .tk.many{width:8.2cqh;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:.3cqh}
 .board.lb .c.sl .tk{left:.3cqh}.board.lb .c.sr .tk{right:.3cqh}
 .board.lb .c.tb .bar{width:1.1cqw;font-size:2.2cqh}
-.board.lb .c.tb{padding:0 3.8cqh 0 1.1cqw}
+.board.lb .c.tb{padding:0 2.4cqh 0 1.1cqw}
 .board.lb .c.tb>*:not(.bar):not(.tk){margin:0}
 .board.lb .c.tb .ow em{display:none}
-.board.lb .c.tb.sp .nm{font-size:2.45cqh;letter-spacing:-.02em}
+.board.lb .c.tb.sp .nm{font-size:min(2.45cqh,1.15cqw);letter-spacing:-.03em;white-space:nowrap}
+.board.lb .c.tb .nm{font-size:min(3.9cqh,2.1cqw);white-space:nowrap}
 .board.lb .c.tb .tk,.board.lb .c.tb .tk.many{width:3.8cqh;right:.2cqh;flex-direction:column;flex-wrap:wrap;align-content:center;gap:.3cqh}
 .board.lb .c.tb .ow{max-width:100%;margin-top:.4cqh}
 /* 横画面：サイコロを縦に並べて真ん中を広く */
@@ -737,7 +752,7 @@ function nextTurn(){
  S.again=false;S.dbl=0;S.pending=null;S.card=null;S.tradeTried=false;
  const n=S.players.length;let t=S.turn;
  do{t=(t+1)%n}while(S.players[t].out);
- if(t<=S.turn){S.round++;if(S.limit&&S.round>S.limit){S.turn=t;return finishByAssets()}}
+ if(t<=S.turn){S.round++;if(S.limit&&S.round>S.limit){S.turn=t;return finishByAssets()}if(S.limit){const rem=S.limit-S.round+1;if(rem===1||rem===3||rem===5)(ui.fxq=ui.fxq||[]).push({t:'round',rem})}}
  S.turn=t;S.phase='roll';S.turnNo=(S.turnNo||0)+1;
  const p=cur();log(`${p.name} の番${p.jail?'（牢屋の中）':''}`);
 }
@@ -921,15 +936,20 @@ function cellHTML(s,i){
  const side=(i>10&&i<20)||i>30;
  return`<div data-i="${i}" class="c${corner?' corner':(s.type!=='prop'?' sp':'')}${i>10&&i<20?' sl':i>30?' sr':''}${ui.land&&!corner&&!side?' tb':''}${o&&o.m?' mort':''}${here}" style="grid-row:${r};grid-column:${c}" onclick="A.info(${i})">
   ${bar}${s.type!=='prop'?`<div class="ic">${icon(s)}</div>`:''}
-  <div class="nm">${side||ui.land?s.name:s.name.replace('空港','<br>空港')}</div>
+  <div class="nm">${side?s.name:(!ui.land||s.name.length>4)?s.name.replace('空港','<br>空港'):s.name}</div>
   ${s.price&&!o?`<div class="pr">${s.price}</div>`:''}${s.type==='parking'&&R().jackpot?`<div class="pot">${fmt(S.pot||0)}</div>`:''}${owner?`<div class="ow${o.m?' m':''}"><span style="color:${owner.color}">${mk(owner.id)}</span><em>${esc(owner.name)}</em></div>`:''}
   <div class="tk${S.players.filter(p=>!p.out&&p.pos===i).length>4?' many':''}">${toks}</div></div>`;
 }
 
+function roundBadge(){
+ if(!S.limit)return`<span class="rnd">${S.round}周目</span>`;
+ const rem=S.limit-S.round+1,cls=rem<=1?'last':rem<=3?'near':rem<=5?'soon':'';
+ return`<span class="rnd ${cls}"><b>${S.round}</b>/${S.limit}周${rem<=5?`<em>${rem<=1?'最終周！':`あと${rem}周`}</em>`:''}<i style="width:${Math.min(100,Math.round((S.round-1)/S.limit*100))}%"></i></span>`;
+}
 function infoParts(){
  const p=cur();
  const card=S.card?`<div class="card ${S.card.kind}"><b>${S.card.kind==='ch'?'チャンス':'ラッキー'}</b>${esc(S.card.t)}</div>`:'';
- const who=S.phase==='over'?`<div class="who">${esc(S.players[S.winner].name)} の勝利！</div>`:`<div class="who"><span class="tok" style="background:${p.color}">${mk(p.id)}</span>${esc(p.name)} の番<span style="font-weight:500;color:var(--sub);font-size:.85em">　${S.round}周目${S.limit?` / ${S.limit}`:''}</span></div>`;
+ const who=S.phase==='over'?`<div class="who">${esc(S.players[S.winner].name)} の勝利！</div>`:`<div class="who"><span class="tok" style="background:${p.color}">${mk(p.id)}</span>${esc(p.name)} の番${roundBadge()}</div>`;
  return{dice:`<div class="dice">${dieHTML(S.dice[0])}${dieHTML(S.dice[1])}</div>`,who,body:card||`<div class="msg">${esc(S.msg)}</div>`};
 }
 function moneyHTML(n=2){
@@ -946,7 +966,7 @@ function centerHTML(){
  const card=S.card?`<div class="card ${S.card.kind}"><b>${S.card.kind==='ch'?'チャンス':'ラッキー'}</b>${esc(S.card.t)}</div>`:'';
  return`<div class="center"><div class="ttl">ニッポン<br>不動産王</div>
   <div class="dice">${dieHTML(S.dice[0])}${dieHTML(S.dice[1])}</div>
-  ${S.phase==='over'?`<div class="who">${esc(S.players[S.winner].name)} の勝利！</div>`:`<div class="who"><span class="tok" style="background:${p.color}">${mk(p.id)}</span>${esc(p.name)} の番</div><div class="msg" style="color:var(--sub)">${S.round}周目${S.limit?` / ${S.limit}`:''}</div>`}
+  ${S.phase==='over'?`<div class="who">${esc(S.players[S.winner].name)} の勝利！</div>`:`<div class="who"><span class="tok" style="background:${p.color}">${mk(p.id)}</span>${esc(p.name)} の番</div><div>${roundBadge()}</div>`}
   ${card||`<div class="msg">${esc(S.msg)}</div>`}</div>`;
 }
 
@@ -1170,6 +1190,7 @@ function doFx(e){
   case 'bust':{const el=cardEl(e.p);pulse(el,'crumble',1500);floatAt(rectOf(el),`${chip(e.p)}<b>破産…</b>`,'f-sm',2200);break}
   case 'trade':{floatAt(rectOf(document.querySelector('.center'))||vmid(),`<span class="swA">${chip(e.a)}</span><span class="swp">⇄</span><span class="swB">${chip(e.b)}</span><b>交換成立！</b>`,'f-big',2400);sfx('trade');break}
   case 'win':{winFx(e.p);break}
+  case 'round':{floatAt(vmid(),e.rem===1?'<span class="ftag red">最終周！</span><b>これがラストの1周</b>':`<span class="ftag${e.rem<=3?' red':''}">あと${e.rem}周</span><b>終わりが近づいてきた</b>`,'f-big rndf',2800);if(e.rem===1)flash('');sfx(e.rem===1?'set':'shine');break}
  }
 }
 function winFx(pid){
@@ -1334,7 +1355,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v25';
+const BUILD='v26';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

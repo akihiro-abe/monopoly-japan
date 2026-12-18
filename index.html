@@ -303,7 +303,7 @@ button.newbtn{background:#1f5c46;color:#fff}
 @keyframes cblink{50%{opacity:.5}}
 .landmode .cstage{aspect-ratio:1.45;width:min(62vw,380px,calc(60vh * 1.45))}
 .landmode .cfx{gap:10px}.landmode .cq{font-size:min(16vh,110px)}.landmode .cfront{padding:12px;gap:6px}
-.landmode .cfront p{font-size:clamp(16px,5.2vh,24px)}
+.landmode .cfront p{font-size:clamp(15px,4.6vh,22px)}
 body.landmode{overflow:hidden}
 body.landmode #app{max-width:none;padding:0}
 body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -489,30 +489,36 @@ const SQ=[
 ];
 const CHANCE=[
  {t:'スタートまで進む',a:{move:0}},
- {t:'神戸まで進む',a:{move:24}},
- {t:'名古屋まで進む',a:{move:19}},
  {t:'銀座まで進む',a:{move:39}},
- {t:'いちばん近い空港まで進む',a:{near:'rail'}},
- {t:'いちばん近い公共会社まで進む',a:{near:'util'}},
+ {t:'神戸まで進む',a:{move:24}},
+ {t:'仙台まで進む',a:{move:11}},
+ {t:'新千歳空港まで進む',a:{move:5}},
+ {t:'いちばん近い空港へ進む。持ち主がいればレンタル料2倍',a:{near:'rail'}},
+ {t:'いちばん近い空港へ進む。持ち主がいればレンタル料2倍',a:{near:'rail'}},
+ {t:'いちばん近い公共会社へ進む。持ち主がいれば支払いはサイコロの目×10万',a:{near:'util'}},
  {t:'3マス戻る',a:{back:3}},
  {t:'牢屋へ行く（スタートは通らない）',a:{jail:1}},
  {t:'宝くじが当たった！ 150万を受け取る',a:{money:150}},
- {t:'交通違反の罰金。20万を払う',a:{money:-20}},
+ {t:'投資がうまくいった。50万を受け取る',a:{money:50}},
+ {t:'交通違反の罰金。15万を払う',a:{money:-15}},
  {t:'飲み会の幹事を任された。全員に50万ずつ払う',a:{each:-50}},
  {t:'物件の修繕費。家1軒につき25万、ホテル1軒につき100万を払う',a:{repair:[25,100]}},
- {t:'投資がうまくいった。100万を受け取る',a:{money:100}},
  {t:'牢屋から出られるカード（使うまで持っておける）',a:{card:1}}
 ];
 const CHEST=[
  {t:'スタートまで進む',a:{move:0}},
  {t:'銀行の計算ミス。200万を受け取る',a:{money:200}},
  {t:'病院代。50万を払う',a:{money:-50}},
- {t:'株の配当。50万を受け取る',a:{money:50}},
- {t:'今日は誕生日！ 全員から10万ずつもらう',a:{each:10}},
- {t:'保険が満期になった。100万を受け取る',a:{money:100}},
- {t:'税金の還付。20万を受け取る',a:{money:20}},
+ {t:'入院費。100万を払う',a:{money:-100}},
  {t:'習い事の月謝。50万を払う',a:{money:-50}},
- {t:'フリマで不用品が売れた。30万を受け取る',a:{money:30}},
+ {t:'株の配当。50万を受け取る',a:{money:50}},
+ {t:'旅行の積立が満期になった。100万を受け取る',a:{money:100}},
+ {t:'保険が満期になった。100万を受け取る',a:{money:100}},
+ {t:'遠い親戚から遺産を相続した。100万を受け取る',a:{money:100}},
+ {t:'税金の還付。20万を受け取る',a:{money:20}},
+ {t:'フリマで不用品が売れた。25万を受け取る',a:{money:25}},
+ {t:'のど自慢大会で2位！ 10万を受け取る',a:{money:10}},
+ {t:'今日は誕生日！ 全員から10万ずつもらう',a:{each:10}},
  {t:'牢屋へ行く',a:{jail:1}},
  {t:'道路の補修費。家1軒につき40万、ホテル1軒につき115万を払う',a:{repair:[40,115]}},
  {t:'牢屋から出られるカード（使うまで持っておける）',a:{card:1}}
@@ -580,7 +586,7 @@ function moveBy(p,n){const np=p.pos+n;if(np>=40){p.cash+=200;p.lapped=true;ui.fx
 function moveTo(p,t){if(t<p.pos||(t===0&&p.pos!==0)){p.cash+=200;p.lapped=true;ui.fx.push('earn');(ui.fxq=ui.fxq||[]).push({t:'go',p:p.id});ui.tx.push({f:null,t:p.id,a:200,w:'スタート通過ボーナス'});log(`${p.name} はスタートを通過、200万を受け取る`)}p.pos=t}
 function sendJail(p){ui.fx.push('jail');ui.jailFx=p.id;p.pos=10;p.jail=true;p.jailTurns=0;S.again=false}
 
-function land(p,sum){
+function land(p,sum,mode){
  const i=p.pos,s=SQ[i];
  switch(s.type){
   case 'prop':case 'rail':case 'util':{
@@ -588,7 +594,10 @@ function land(p,sum){
    if(!o){if(R().firstLap&&p.lapped===false)log(`${p.name} はまだ1周していないので${s.name}を買えない`);else{S.pending=i;ui.fx.push('land');log(`${p.name} は${s.name}に止まった（売り出し中 ${fmt(s.price)}）`)}}
    else if(o.o===p.id)log(`${p.name} は自分の${s.name}に止まった`);
    else if(o.m)log(`${s.name}は抵当中なのでレンタル料なし`);
-   else{const r=rent(i,sum),ow=S.players[o.o];log(`${p.name} は ${ow.name} に${s.name}のレンタル料 ${fmt(r)} を払う`);pay(p,r,ow.id,`${s.name}のレンタル料`);const tier=s.type==='prop'&&o.h===5?3:s.type==='prop'&&o.h>0?2:1;ui.fx.push('rent'+tier);ui.rentFx={f:p.id,t:ow.id,a:r,tier,i,h:o.h}}
+   else{let r=rent(i,sum);const ow=S.players[o.o];
+    if(mode==='rail2'&&s.type==='rail'){r*=2;log(`カードの効果でレンタル料は2倍`)}
+    else if(mode==='util10'&&s.type==='util'){const d=[rnd6(),rnd6()];S.dice=d;ui.rolled=true;r=(d[0]+d[1])*10;log(`カードの効果でサイコロを振り直し：${d[0]}・${d[1]} の10倍`)}
+    log(`${p.name} は ${ow.name} に${s.name}のレンタル料 ${fmt(r)} を払う`);pay(p,r,ow.id,`${s.name}のレンタル料`);const tier=s.type==='prop'&&o.h===5?3:s.type==='prop'&&o.h>0?2:1;ui.fx.push('rent'+tier);ui.rentFx={f:p.id,t:ow.id,a:r,tier,i,h:o.h}}
    break}
   case 'tax':if(R().incomeTax&&s.amount===200){const pc=Math.round(worth(p)*0.1);if(p.cpu){const v=Math.min(200,pc);ui.fx.push('pay');log(`${p.name} は${s.name}を${v===200?'200万（固定）':`総資産の10%（${fmt(v)}）`}で払う`);pay(p,v,null,s.name)}else{S.taxPend={pc};log(`${p.name} は${s.name}に止まった（200万か総資産の10%を選んで払う）`)}break}
    ui.fx.push('pay');log(`${p.name} は${s.name} ${fmt(s.amount)} を払う`);pay(p,s.amount,null,s.name);break;
@@ -601,7 +610,7 @@ function land(p,sum){
  }
 }
 
-function pickCard(key){const k=S[key].shift();S[key].push(k);return k}
+function pickCard(key){const dk=key==='ch'?CHANCE:CHEST;if(!Array.isArray(S[key])||S[key].length!==dk.length||S[key].some(k=>k>=dk.length))S[key]=shuffle(range(dk.length));const k=S[key].shift();S[key].push(k);return k}
 function cardTone(a){if(a.money>0||a.each>0||a.card||a.move===0)return'good';if(a.money<0||a.each<0||a.repair||a.jail)return'bad';return'move'}
 function draw(p,key,sum){
  if(!p.cpu&&ui.cardFx&&!S.cardPend){S.cardPend={key,sum};log(`${p.name} は${key==='ch'?'チャンス':'ラッキー'}のマスに止まった`);return}
@@ -621,7 +630,7 @@ function applyCard(p,key,k,sum){
  S.card={kind:key,t:c.t};ui.fx.push('card');
  log(`【${key==='ch'?'チャンス':'ラッキー'}】${p.name}：${c.t}`);
  if(a.move!=null){moveTo(p,a.move);land(p,sum)}
- else if(a.near){let j=p.pos;do{j=(j+1)%40}while(SQ[j].type!==a.near);moveTo(p,j);land(p,sum)}
+ else if(a.near){let j=p.pos;do{j=(j+1)%40}while(SQ[j].type!==a.near);moveTo(p,j);land(p,sum,a.near==='rail'?'rail2':'util10')}
  else if(a.back){p.pos=(p.pos-a.back+40)%40;land(p,sum)}
  else if(a.jail)sendJail(p);
  else if(a.money!=null){if(a.money>0){p.cash+=a.money;ui.tx.push({f:null,t:p.id,a:a.money,w:cw})}else pay(p,-a.money,null,cw)}
@@ -1255,10 +1264,10 @@ function phr(t){
  const ch=[];
  for(const w of segs){
   const pv=ch.length?ch[ch.length-1]:'';
-  const att=ch.length&&((/^[\u3041-\u309f\u30fc]+$/.test(w)&&w.length<=3)||/^[、。！？）\s・…]+$/.test(w)||/^[万円軒周回枚]/.test(w)||/[（\u4e00-\u9fff\u30a0-\u30ff]$/.test(pv)&&/^[\u4e00-\u9fff0-9]/.test(w)||/（$/.test(pv));
+  const att=ch.length&&((/^[\u3041-\u309f\u30fc]+$/.test(w)&&w.length<=3)||/^[、。！？）\s・…]+$/.test(w)||/^[万円軒周回枚]/.test(w)||/[（\u4e00-\u9fff\u30a0-\u30ff]$/.test(pv)&&/^[\u4e00-\u9fff0-9]/.test(w)||/（$/.test(pv)||/^[\u4e00-\u9fff]$/.test(w)&&/の$/.test(pv)||/^[×＋]/.test(w)||/[×＋]$/.test(pv));
   if(att)ch[ch.length-1]+=w;else ch.push(w);
  }
- return ch.map(c=>`<span class="ph">${esc(c)}</span>`).join('');
+ return ch.map(c=>`<span class="ph">${esc(c)}</span>`+(/[。！]\s*$/.test(c)?'<br>':'')).join('').replace(/(<br>)+$/,'');
 }
 function renderCardFx(){
  const el=document.getElementById('cardfx');if(!el||!el.querySelector)return;
@@ -1373,7 +1382,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v28';
+const BUILD='v29';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

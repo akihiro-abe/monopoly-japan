@@ -154,6 +154,12 @@ html{background:var(--bg)}
 .tsec{background:light-dark(#f3efe2,#202c27);border-radius:12px;padding:10px;margin:10px 0}
 .tsec h4{margin:0 0 6px;font-size:15px}
 .trow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-bottom:6px;padding:6px 10px;min-height:44px;font-weight:500}
+.tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin-bottom:6px}.tlist .trow{margin:0;padding:4px 8px}
+.tlist .trow .tx{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}.tlist .trow .tx b{display:inline;white-space:nowrap}.tlist .trow .tx small{white-space:nowrap}
+.tlist .trow .box{width:20px;height:20px;font-size:12px;border-radius:5px}.tlist .trow{min-height:42px;gap:6px}.tlist .trow .sw{height:22px;width:8px}
+.tsec .cst{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr 1fr;gap:6px;align-items:center}.tsec .cst span{grid-column:1/-1;margin:0}.tsec .cst b{min-width:0;text-align:center}.tsec .cst button{min-width:0;padding:4px 2px}
+.tsecs{display:grid;gap:0 10px}.landmode .tsecs{grid-template-columns:1fr 1fr;align-items:start}.landmode .tsec{margin:6px 0}
+.landmode .tlist{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.landmode .tlist .trow .tx b{font-size:15px}.landmode .cst button{padding:4px 8px}.landmode .cst b{min-width:56px;font-size:15px}
 .trow .sw{width:12px;height:28px;border-radius:3px;flex:none}
 .trow .tx{flex:1}.trow .tx b{display:block}.trow .tx small{color:var(--sub);font-size:12px}
 .trow .box{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid rgba(128,128,128,.6);display:grid;place-items:center;font-weight:900}
@@ -1115,14 +1121,14 @@ function modalHTML(){
   const T=ui.trade,me=cur();if(!T)return'';
   const others=S.players.filter(q=>!q.out&&q.id!==me.id),pt=S.players[T.b];
   const rows=(pid,side)=>myProps(pid).filter(tradable).map(i=>{const s=SQ[i],on=(side==='a'?T.ap:T.bp).includes(i);
-   return`<button class="trow${on?' on':''}" onclick="A.tToggle('${side}',${i})"><span class="sw" style="background:${s.group?GROUPS[s.group].color:'#555'}"></span><span class="tx"><b>${s.name}</b><small>${fmt(s.price)}${S.own[i].m?'・抵当中':''}</small></span><span class="box">${on?'✓':''}</span></button>`}).join('')||'<div class="empty">出せる土地がありません（建物のある色は出せません）</div>';
+   return`<button class="trow${on?' on':''}" onclick="A.tToggle('${side}',${i})"><span class="sw" style="background:${s.group?GROUPS[s.group].color:'#555'}"></span><span class="tx"><b>${s.name}</b><small>${fmt(s.price)}${S.own[i].m?'・抵当中':''}</small></span><span class="box">${on?'✓':''}</span></button>`}).join('').replace(/^(.+)$/s,'<div class="tlist">$1</div>')||'<div class="empty">出せる土地がありません（建物のある色は出せません）</div>';
   const cash=(side,v,max)=>`<div class="cst"><span>${side==='a'?'出すお金':'もらうお金'}</span><button onclick="A.tCash('${side}',-50)">−50</button><button onclick="A.tCash('${side}',-10)">−10</button><b>${fmt(v)}</b><button onclick="A.tCash('${side}',10)">+10</button><button onclick="A.tCash('${side}',50)">+50</button></div><p class="note">最大 ${fmt(Math.max(0,max))}</p>`;
   const card=(side,has,on)=>has?`<button class="trow${on?' on':''}" onclick="A.tCard('${side}')"><span class="tx"><b>牢屋から出られるカード</b></span><span class="box">${on?'✓':''}</span></button>`:'';
   const t={a:me.id,b:T.b,ap:T.ap,bp:T.bp,ac:T.ac,bc:T.bc,acard:T.acard,bcard:T.bcard};
   return head('交換')+`<div class="mb">
    <div class="lbl">相手</div><div class="seg wrap">${others.map(q=>`<button class="${q.id===T.b?'on':''}" onclick="A.tPartner(${q.id})">${mk(q.id)} ${esc(q.name)}</button>`).join('')}</div>
-   <div class="tsec"><h4>${mk(me.id)} ${esc(me.name)} が出すもの</h4>${rows(me.id,'a')}${card('a',me.cards>0,T.acard)}${cash('a',T.ac,me.cash)}</div>
-   <div class="tsec"><h4>${mk(pt.id)} ${esc(pt.name)} からもらうもの</h4>${rows(pt.id,'b')}${card('b',pt.cards>0,T.bcard)}${cash('b',T.bc,pt.cash)}</div>
+   <div class="tsecs"><div class="tsec"><h4>${mk(me.id)} ${esc(me.name)} が出すもの</h4>${rows(me.id,'a')}${card('a',me.cards>0,T.acard)}${cash('a',T.ac,me.cash)}</div>
+   <div class="tsec"><h4>${mk(pt.id)} ${esc(pt.name)} からもらうもの</h4>${rows(pt.id,'b')}${card('b',pt.cards>0,T.bcard)}${cash('b',T.bc,pt.cash)}</div></div>
    ${T.res?`<p class="tres">${esc(T.res)}</p>`:''}
    ${(T.ap.length||T.ac||T.acard)&&(T.bp.length||T.bc||T.bcard)?'':'<p class="note">出すものともらうものを、両方1つ以上選んでください。</p>'}<button class="pri" style="width:100%;margin-top:6px" onclick="A.tSubmit()" ${validTrade(t)?'':'disabled'}>${pt.cpu?'この内容で申し込む':`${esc(pt.name)} に確認してもらう`}</button>
    <p class="note">抵当中の土地を受け取ると、価格の5%（抵当額の10%）の利息を払います。</p></div>`;
@@ -1355,7 +1361,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v26';
+const BUILD='v27';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

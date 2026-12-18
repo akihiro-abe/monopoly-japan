@@ -1052,6 +1052,12 @@ function modalHTML(){
    ${MARK_SETS.map(([t,a])=>`<div class="lbl" style="margin-top:10px">${t}</div><div class="mgrid">${a.map(x=>`<button class="mpick${x===cur_?' on':''}" ${taken.includes(x)?'disabled':''} onclick="A.setMark(${i},'${x}')" style="--c:${COLORS[i]}">${x}</button>`).join('')}</div>`).join('')}</div>`;
  }
  if(!S)return'';
+ if(m.t==='newconfirm'){
+  return`<div class="mh" style="background:#d9372b"><span>新しいゲームを始めますか？</span><button onclick="A.close()">やめる</button></div><div class="mb">
+   <p>保存中のゲーム（${S.players.length}人・${S.round||1}周目）は<b>消えて、元に戻せません。</b></p>
+   <div class="rs-p" style="margin-bottom:12px">${S.players.map(q=>`<span class="chip" style="background:${q.color};${q.out?'opacity:.4':''}">${q.mark||MARKS[q.id]} ${esc(q.name)}</span>`).join('')}</div>
+   <div style="display:flex;gap:8px"><button class="dan" style="flex:1" onclick="A.startNew()">消して新しく始める</button><button style="flex:1" onclick="A.close()">やめる</button></div></div>`;
+ }
  const head=(title,col)=>`<div class="mh" style="background:${col||'#455a64'}"><span>${title}</span><button onclick="A.close()">閉じる</button></div>`;
  if(m.t==='info'){
   const i=m.i,s=SQ[i],o=S.own[i];
@@ -1300,6 +1306,7 @@ window.A={
  cardFxT:()=>{ui.cardFx=!ui.cardFx;try{localStorage.setItem('nippon-fudosan-cardfx',ui.cardFx?'on':'off')}catch(e){}ui.modal=null;render()},
  cardTap:()=>{if(!canH()||S.phase!=='card'||!S.cardPend)return;if(!S.cardPick){S.cardPick={k:pickCard(S.cardPend.key)};save();renderCardFx();const c=(S.cardPend.key==='ch'?CHANCE:CHEST)[S.cardPick.k],t=cardTone(c.a);setTimeout(()=>sfx('card'),120);setTimeout(()=>sfx(t==='good'?'win':t==='bad'?'pay':'land'),560)}else{ui.cfxKey=null;act(resolveCard)}},
  autoPay:()=>{if(!canH()||cur().cash>=0)return;ui.modal=null;ui.debtMode=false;act(()=>{const r=liqPlan(S.turn,true);log(`${cur().name} はおまかせで支払った（${r.steps.length}件の処分）`)})},
+ startNew:()=>{ui.modal={t:'newok'};A.start()},
  close:()=>{ui.modal=null;ui.debtMode=false;render()},
  sound:()=>{ui.sound=!ui.sound;try{localStorage.setItem('nippon-fudosan-sound',ui.sound?'on':'off')}catch(e){}ui.modal=null;render();sfx('buy')},
  fs:()=>{ui.modal=null;try{const d=document,el=d.documentElement;let r;if(d.fullscreenElement||d.webkitFullscreenElement)r=(d.exitFullscreen||d.webkitExitFullscreen).call(d);else r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}render()},
@@ -1312,7 +1319,7 @@ window.A={
  rule:(k,v)=>{if(k==='cash')ui.rules.cash=v;else ui.rules[k]=!ui.rules[k];try{localStorage.setItem('nippon-fudosan-rules',JSON.stringify(ui.rules))}catch(e){}render()},
  limit:k=>{ui.limit=k;render()},
  toggle:i=>{ui.cfg[i].cpu=!ui.cfg[i].cpu;saveCfg();render()},
- start:()=>{const used=[];newGame(ui.cfg.map((c,i)=>{let mk_=cmk(i);if(used.includes(mk_))mk_=MARKS.find(x=>!used.includes(x));used.push(mk_);return{name:(c.name||'').trim()||`プレイヤー${i+1}`,cpu:c.cpu,mark:mk_}}),ui.limit,ui.rules);ui.setup=false;save();render();try{scrollTo(0,0)}catch(e){}schedule()},
+ start:()=>{if(S&&S.phase!=='over'&&!(ui.modal&&ui.modal.t==='newok')){ui.modal={t:'newconfirm'};render();return}ui.modal=null;const used=[];newGame(ui.cfg.map((c,i)=>{let mk_=cmk(i);if(used.includes(mk_))mk_=MARKS.find(x=>!used.includes(x));used.push(mk_);return{name:(c.name||'').trim()||`プレイヤー${i+1}`,cpu:c.cpu,mark:mk_}}),ui.limit,ui.rules);ui.setup=false;save();render();try{scrollTo(0,0)}catch(e){}schedule()},
  resume:()=>{ui.setup=false;render();try{scrollTo(0,0)}catch(e){}schedule()}
 };
 window.__T={get S(){return S},set S(v){S=v},newGame,cpuAct,settleOthers,SQ,cpuTrade};
@@ -1327,7 +1334,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v23';
+const BUILD='v24';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

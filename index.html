@@ -186,7 +186,7 @@ button.newbtn{background:#1f5c46;color:#fff}
 .sheet{background:var(--panel);width:100%;max-width:560px;max-height:85vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:0 0 calc(18px + env(safe-area-inset-bottom));animation:up .2s ease}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .mh{padding:14px 16px;color:#fff;font-size:22px;font-weight:900;display:flex;justify-content:space-between;align-items:center;background:#455a64}
-.mh button{background:rgba(255,255,255,.2);color:#fff;box-shadow:none;min-height:36px}
+.mh button{white-space:nowrap;flex:none;background:rgba(255,255,255,.2);color:#fff;box-shadow:none;min-height:36px}
 .mb{padding:12px 16px}
 .rt{width:100%;border-collapse:collapse;font-size:15px}
 .rt td{padding:5px 2px;border-bottom:1px solid rgba(128,128,128,.25)}
@@ -354,7 +354,7 @@ body.landmode #app{padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-i
 .ov{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 .landmode .ov{align-items:center;padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
 .landmode .sheet{max-height:calc(100dvh - max(4px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom)));max-width:min(960px,100%);border-radius:16px;padding-bottom:8px}
-.landmode .mh{padding:8px 14px;font-size:18px}.landmode .mh button{min-height:36px}
+.landmode .mh{padding:8px 14px;font-size:18px}.landmode .mh button{white-space:nowrap;flex:none;min-height:36px}
 .landmode .sheet:has(.mtop){display:grid;grid-template-columns:minmax(230px,34%) minmax(0,1fr);height:calc(100dvh - max(4px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom)));overflow:hidden;padding:0}
 .landmode .sheet:has(.mtop) .mtop{position:static;height:100%;overflow-y:auto;box-shadow:none;border-right:1px solid rgba(128,128,128,.25);display:flex;flex-direction:column}
 .landmode .sheet:has(.mtop) .mtop .mh{border-radius:16px 0 0 0}
@@ -1053,7 +1053,7 @@ function modalHTML(){
  }
  if(!S)return'';
  if(m.t==='newconfirm'){
-  return`<div class="mh" style="background:#d9372b"><span>新しいゲームを始めますか？</span><button onclick="A.close()">やめる</button></div><div class="mb">
+  return`<div class="mh" style="background:#d9372b"><span>新しく始めますか？</span><button onclick="A.close()">やめる</button></div><div class="mb">
    <p>保存中のゲーム（${S.players.length}人・${S.round||1}周目）は<b>消えて、元に戻せません。</b></p>
    <div class="rs-p" style="margin-bottom:12px">${S.players.map(q=>`<span class="chip" style="background:${q.color};${q.out?'opacity:.4':''}">${q.mark||MARKS[q.id]} ${esc(q.name)}</span>`).join('')}</div>
    <div style="display:flex;gap:8px"><button class="dan" style="flex:1" onclick="A.startNew()">消して新しく始める</button><button style="flex:1" onclick="A.close()">やめる</button></div></div>`;
@@ -1334,7 +1334,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v24';
+const BUILD='v25';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;

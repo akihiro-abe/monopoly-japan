@@ -163,6 +163,11 @@ html{background:var(--bg)}
 .tres{background:var(--acc);color:var(--accInk);border-radius:10px;padding:8px 12px;font-weight:700}
 .sel{width:100%;font:inherit;font-size:16px;font-weight:700;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid rgba(128,128,128,.4);background:var(--panel);color:var(--ink);margin:6px 0 8px}
 .rulesm h4{margin:6px 0 4px;font-size:16px}.rulesm ul{padding-left:1.2em;margin:0 0 12px;font-size:14.5px;line-height:1.6}
+.tok.pick{min-height:0;padding:0;box-shadow:0 0 0 2px rgba(0,0,0,.5),0 0 0 4px var(--acc);cursor:pointer;width:34px!important;height:34px!important;font-size:17px!important}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}
+.mpick{min-height:48px;padding:0;font-size:24px;border-radius:50%;aspect-ratio:1;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.3)}
+.mpick.on{box-shadow:0 0 0 4px var(--acc)}
+.mpick:disabled{opacity:.25}
 .rtog{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;font-weight:500}
 .rtog .box{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid rgba(128,128,128,.6);display:grid;place-items:center;font-weight:900}
 .rtog.on{background:light-dark(#fff4cc,#3a3215)}.rtog.on .box{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
@@ -361,7 +366,14 @@ const CHEST=[
  {t:'牢屋から出られるカード（使うまで持っておける）',a:{card:1}}
 ];
 const MARKS=['★','♥\uFE0E','▲','♣\uFE0E','◆','●','■','✚'];
-const mk=id=>MARKS[id]||'●';
+const mk=id=>(S&&S.players[id]&&S.players[id].mark)||MARKS[id]||'●';
+const cmk=i=>ui.cfg[i].mark||MARKS[i]||'●';
+const MARK_SETS=[
+ ['記号',['★','♥\uFE0E','▲','♣\uFE0E','◆','●','■','✚','♠\uFE0E','♪','☀\uFE0E','☂\uFE0E']],
+ ['動物',['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐧','🐔','🦄','🐙','🐢','🐳','🦉']],
+ ['もの・乗り物',['🚗','🚀','✈️','⛵','🚲','🎸','🎻','🎺','🥁','🎩','👑','💎','⚽','🏀','🎲','🌸','🌙','⭐','🔥','⚡']],
+ ['食べもの',['🍣','🍙','🍜','🍓','🍩','🍰','🍕','🍔','🍎','🍉','☕','🍺']]
+];
 const COLORS=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00838f','#d81b60','#6d4c41'];
 const KEY='nippon-fudosan-v1';
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -390,10 +402,12 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
 function clearSave(){try{localStorage.removeItem(KEY)}catch(e){}}
 
+function saveCfg(){try{localStorage.setItem('nippon-fudosan-cfg',JSON.stringify(ui.cfg))}catch(e){}}
+try{const c=JSON.parse(localStorage.getItem('nippon-fudosan-cfg')||'null');if(Array.isArray(c)&&c.length>=2&&c.length<=8)ui.cfg=c}catch(e){}
 const R=()=>(S&&S.rules)||{};
 function newGame(cfg,limit=0,rules={}){
  const rl={cash:1500,jackpot:false,auction:false,firstLap:false,incomeTax:false,...rules};
- S={players:cfg.map((c,i)=>({id:i,name:c.name,cpu:c.cpu,color:COLORS[i],cash:rl.cash,pos:0,jail:false,jailTurns:0,cards:0,out:false,lapped:false})),rules:rl,pot:0,auc:null,
+ S={players:cfg.map((c,i)=>({id:i,name:c.name,cpu:c.cpu,mark:c.mark,color:COLORS[i],cash:rl.cash,pos:0,jail:false,jailTurns:0,cards:0,out:false,lapped:false})),rules:rl,pot:0,auc:null,
   own:{},turn:0,phase:'roll',dbl:0,again:false,dice:[1,1],msg:'',log:[],pending:null,card:null,cred:{},
   ch:shuffle(range(CHANCE.length)),cc:shuffle(range(CHEST.length)),winner:null,round:1,limit};
  log(`ゲーム開始！ ${S.players[0].name} の番から`);
@@ -837,7 +851,7 @@ function setupHTML(){
  ${saved?`<button class="pri go" onclick="A.resume()">続きから遊ぶ</button><p class="note" style="margin-bottom:16px">新しく始めると、保存中のゲームは上書きされます。</p>`:''}
  <div class="lbl">プレイヤー人数</div>
  <div class="seg">${[2,3,4,5,6,7,8].map(k=>`<button class="${k===n?'on':''}" onclick="A.count(${k})">${k}人</button>`).join('')}</div>
- ${ui.cfg.map((c,i)=>`<div class="prow"><span class="tok" style="background:${COLORS[i]}">${mk(i)}</span><input id="pn${i}" value="${esc(c.name)}" maxlength="10" oninput="A.name(${i},this.value)" aria-label="プレイヤー${i+1}の名前"><button class="${c.cpu?'cpu':''}" onclick="A.toggle(${i})">${c.cpu?'CPU':'人間'}</button></div>`).join('')}
+ ${ui.cfg.map((c,i)=>`<div class="prow"><button class="tok pick" style="background:${COLORS[i]}" onclick="A.modal({t:'mark',i:${i}})" aria-label="プレイヤー${i+1}のマークを選ぶ">${cmk(i)}</button><input id="pn${i}" value="${esc(c.name)}" maxlength="10" oninput="A.name(${i},this.value)" aria-label="プレイヤー${i+1}の名前"><button class="${c.cpu?'cpu':''}" onclick="A.toggle(${i})">${c.cpu?'CPU':'人間'}</button></div>`).join('')}
  <div class="lbl" style="margin-top:12px">終了条件</div>
  <select class="sel" id="limitSel" aria-label="終了条件" onchange="A.limit(+this.value)">${[0,10,20,30,40,50,60,70,80,90,100].map(k=>`<option value="${k}" ${k===ui.limit?'selected':''}>${k?`${k}周で終了`:'無制限（破産するまで）'}</option>`).join('')}</select>
  <p class="note">周回制では、最後に総資産（現金＋土地＋建物）がいちばん多い人の勝ち。</p>
@@ -851,7 +865,14 @@ function setupHTML(){
 }
 
 function modalHTML(){
- const m=ui.modal;if(!m||!S)return'';
+ const m=ui.modal;if(!m)return'';
+ if(m.t==='mark'){
+  const i=m.i,cur_=cmk(i),taken=ui.cfg.map((c,j)=>j===i?null:cmk(j));
+  return`<div class="mh" style="background:${COLORS[i]}"><span>${esc(ui.cfg[i].name||`プレイヤー${i+1}`)} のマーク</span><button onclick="A.close()">閉じる</button></div><div class="mb">
+   <p class="note">ほかの人が使っているマークは選べません。</p>
+   ${MARK_SETS.map(([t,a])=>`<div class="lbl" style="margin-top:10px">${t}</div><div class="mgrid">${a.map(x=>`<button class="mpick${x===cur_?' on':''}" ${taken.includes(x)?'disabled':''} onclick="A.setMark(${i},'${x}')" style="--c:${COLORS[i]}">${x}</button>`).join('')}</div>`).join('')}</div>`;
+ }
+ if(!S)return'';
  const head=(title,col)=>`<div class="mh" style="background:${col||'#455a64'}"><span>${title}</span><button onclick="A.close()">閉じる</button></div>`;
  if(m.t==='info'){
   const i=m.i,s=SQ[i],o=S.own[i];
@@ -1004,12 +1025,13 @@ window.A={
  zoom:()=>{ui.zoom=!ui.zoom;try{localStorage.setItem('nippon-fudosan-zoom',ui.zoom?'on':'off')}catch(e){}render();if(ui.zoom)follow(cur().pos,false)},
  speed:()=>{ui.fast=!ui.fast;ui.modal=null;render();schedule()},
  newSetup:()=>{ui.modal=null;ui.setup=true;clearTimeout(timer);render()},
- count:k=>{while(ui.cfg.length<k)ui.cfg.push({name:'CPU '+ui.cfg.length,cpu:true});ui.cfg.length=k;render()},
- name:(i,v)=>{ui.cfg[i].name=v},
+ count:k=>{while(ui.cfg.length<k){const used=ui.cfg.map((c,j)=>cmk(j));ui.cfg.push({name:'CPU '+ui.cfg.length,cpu:true,mark:MARKS.find(x=>!used.includes(x))})}ui.cfg.length=k;saveCfg();render()},
+ name:(i,v)=>{ui.cfg[i].name=v;saveCfg()},
+ setMark:(i,x)=>{ui.cfg[i].mark=x;saveCfg();ui.modal=null;render()},
  rule:(k,v)=>{if(k==='cash')ui.rules.cash=v;else ui.rules[k]=!ui.rules[k];try{localStorage.setItem('nippon-fudosan-rules',JSON.stringify(ui.rules))}catch(e){}render()},
  limit:k=>{ui.limit=k;render()},
- toggle:i=>{ui.cfg[i].cpu=!ui.cfg[i].cpu;render()},
- start:()=>{newGame(ui.cfg.map((c,i)=>({name:(c.name||'').trim()||`プレイヤー${i+1}`,cpu:c.cpu})),ui.limit,ui.rules);ui.setup=false;save();render();try{scrollTo(0,0)}catch(e){}schedule()},
+ toggle:i=>{ui.cfg[i].cpu=!ui.cfg[i].cpu;saveCfg();render()},
+ start:()=>{const used=[];newGame(ui.cfg.map((c,i)=>{let mk_=cmk(i);if(used.includes(mk_))mk_=MARKS.find(x=>!used.includes(x));used.push(mk_);return{name:(c.name||'').trim()||`プレイヤー${i+1}`,cpu:c.cpu,mark:mk_}}),ui.limit,ui.rules);ui.setup=false;save();render();try{scrollTo(0,0)}catch(e){}schedule()},
  resume:()=>{ui.setup=false;render();try{scrollTo(0,0)}catch(e){}schedule()}
 };
 window.__T={get S(){return S},set S(v){S=v},newGame,cpuAct,settleOthers,SQ,cpuTrade};
@@ -1024,7 +1046,7 @@ render();
 </style>
 <script>
 {
-const BUILD='v17';
+const BUILD='v18';
 const ok='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
 if(ok){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 let shown=false;
